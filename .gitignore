@@ -1,0 +1,55 @@
+# =====================================================================
+# Mavi İz Veteriner Kliniği - Git Dışlama Kuralları (.gitignore)
+# =====================================================================
+
+# 1. Derleme ve test çıktıları
+# Kaynak koddan her makinede yeniden üretilebilen .NET derleme, paketleme
+# ve test sonuç klasörleri depoya eklenmez.
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+TestResults/
+publish/
+
+# 2. IDE ve işletim sistemi çalışma dosyaları
+# Geliştirici ortamına özgü pencere düzeni, önbellek ve geçici dosyalar dışlanır.
+.vs/
+.vscode/
+.idea/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+Thumbs.db
+.DS_Store
+
+# 3. Yerel veritabanı dosyaları (SQLite)
+# Şema EF Core migration dosyalarıyla takip edilir; geliştirme sırasındaki
+# yerel SQLite veritabanı ve WAL/SHM günlük dosyaları depoya konmaz.
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+
+# 4. Gizli ayarlar, parolalar, erişim belirteçleri ve oturum çerezleri
+# Bağlantı parolaları, demo kimlik bilgileri, API/MCP bearer belirteçleri
+# ve yerel sertifika/çerez dosyaları güvenlik gereği Git geçmişine girmez.
+appsettings.*.local.json
+appsettings.Local.json
+secrets.json
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+cookies.txt
+*token*.txt
+
+# 5. Rapor görselleri
+# Proje raporunda (README.md) kullanılan docs/gorseller/ altındaki seçilmiş
+# ekran görüntüleri Git tarafından açıkça takip edilir.
+!docs/gorseller/
+!docs/gorseller/**

@@ -1,0 +1,21 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Hata";
+}
+
+@* Beklenmeyen sunucu hatalarında teknik ayrıntı sızdırmadan kullanıcıya izleme numarası sunar. *@
+<div class="alert alert-danger shadow-sm p-4" role="alert">
+    <h1 class="h3 fw-bold mb-2">İşlem sırasında bir hata oluştu.</h1>
+    <p class="mb-3">
+        İsteğiniz işlenirken beklenmeyen bir durumla karşılaşıldı. Lütfen ana sayfaya dönüp işlemi yeniden deneyin.
+    </p>
+
+    @if (Model.ShowRequestId)
+    {
+        <p class="small mb-3">
+            <strong>İstek Kimliği:</strong> <code>@Model.RequestId</code>
+        </p>
+    }
+
+    <a class="btn btn-outline-danger btn-sm" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
+</div>

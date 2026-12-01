@@ -1,0 +1,65 @@
+@*
+    Ortak Sayfa Düzeni (_Layout.cshtml):
+    Uygulamadaki tüm Razor görünümleri üst gezinme çubuğunu, Bootstrap 5 / site.css stillerini,
+    alt bilgiyi ve jQuery / Bootstrap / site.js betiklerini bu şablondan devralır.
+    Her alt görünümün kendine özgü HTML çıktısı @RenderBody() noktasına, sayfaya özel betikleri
+    ise en alttaki @RenderSectionAsync("Scripts", required: false) alanına yerleştirilir.
+*@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Mavi İz Veteriner Kliniği</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/MaviIz.Web.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        @* Dar ekranlarda menü bağlantıları navbar-toggler düğmesi altında katlanarak taşmayı önler. *@
+        <nav class="navbar navbar-expand-md navbar-dark maviiz-navbar shadow-sm mb-4">
+            <div class="container">
+                <a class="navbar-brand fw-semibold" asp-area="" asp-controller="Home" asp-action="Index">
+                    Mavi İz Veteriner Kliniği
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaGezinmeMenusu"
+                        aria-controls="anaGezinmeMenusu" aria-expanded="false" aria-label="Gezinme menüsünü aç veya kapat">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="anaGezinmeMenusu">
+                    <ul class="navbar-nav me-auto mb-2 mb-md-0">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                        </li>
+                    </ul>
+                    <span class="navbar-text small text-light opacity-75">
+                        Randevu ve Hasta Takip Sistemi
+                    </span>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        @* Seçilen MVC aksiyonunun ürettiği görünüm içeriği bu ana gövde alanına yerleştirilir. *@
+        <main role="main" class="pb-4">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted bg-light">
+        <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center py-2">
+            <span>&copy; 2026 Mavi İz Veteriner Kliniği</span>
+            <span class="small">Web Programlama Projesi · Randevu ve Hasta Takip Sistemi</span>
+        </div>
+    </footer>
+
+    @* Önce jQuery ve Bootstrap 5 çekirdeği, ardından projeye özgü site.js ve varsa sayfa betikleri yüklenir. *@
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

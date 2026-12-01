@@ -1,0 +1,94 @@
+@model AnaSayfaViewModel
+@{
+    @* Sayfa başlığı ortak _Layout.cshtml içindeki <title> etiketine aktarılır. *@
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+@*
+    Ana Sayfa Görünümü:
+    HomeController.Index() aksiyonundan gelen AnaSayfaViewModel nesnesini kullanarak
+    klinik başlığını, çalışma saatlerini, öne çıkan hizmetleri ve üç kullanıcı rolünü gösterir.
+*@
+<section class="maviiz-hero rounded-4 p-4 p-md-5 mb-4 shadow-sm">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge text-bg-light text-primary fw-semibold mb-2 px-3 py-2">
+                @Model.CalismaSaatleriOzeti
+            </span>
+            <h1 class="display-5 fw-bold mb-2">@Model.KlinikAdi</h1>
+            <p class="fs-5 fw-medium mb-2 opacity-90">@Model.SistemBasligi</p>
+            <p class="mb-0 opacity-90">@Model.KisaAciklama</p>
+        </div>
+        <div class="col-lg-4">
+            <div class="bg-white text-dark rounded-3 p-3 shadow-sm">
+                <h2 class="h6 fw-bold text-primary mb-2">Akıllı Klinik Takibi</h2>
+                <p class="small text-secondary mb-0">
+                    MVC web ekranları, REST API ve MCP sunucusu aynı iş kurallarını paylaşır; randevu uygunluğu,
+                    muayene geçmişi ve yaklaşan aşı dozları her kanalda tutarlı kalır.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section aria-labelledby="hizmetlerBaslik" class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 id="hizmetlerBaslik" class="h4 fw-bold mb-0">Planlı Klinik Hizmetleri</h2>
+        <span class="text-muted small">Süreye duyarlı randevu planlaması</span>
+    </div>
+    <div class="row g-3">
+        @foreach (var hizmet in Model.OneCikanHizmetler)
+        {
+            <div class="col-md-4">
+                <article class="card h-100 border-0 shadow-sm maviiz-card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h3 class="h5 card-title fw-semibold mb-0">@hizmet.Ad</h3>
+                            <span class="badge rounded-pill text-bg-primary">@hizmet.TahminiSureDakika dk</span>
+                        </div>
+                        <p class="card-text text-secondary small mb-0">@hizmet.Aciklama</p>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+</section>
+
+<section aria-labelledby="rollerBaslik">
+    <h2 id="rollerBaslik" class="h4 fw-bold mb-3">Kullanıcı Rolleri ve İş Akışı</h2>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="card h-100 border-start border-4 border-primary shadow-sm">
+                <div class="card-body">
+                    <h3 class="h6 fw-bold">Hayvan Sahibi (Üye)</h3>
+                    <p class="small text-secondary mb-0">
+                        Kendi evcil hayvanlarını kaydeder, hizmet süresine uygun hekim saatlerine randevu alır,
+                        geçmiş muayene notlarını ve yaklaşan aşı takvimini görüntüler.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-start border-4 border-info shadow-sm">
+                <div class="card-body">
+                    <h3 class="h6 fw-bold">Veteriner Hekim</h3>
+                    <p class="small text-secondary mb-0">
+                        Yalnızca kendisine atanan randevuları onaylar veya reddeder; tamamlanan muayenelere klinik
+                        not ve aşı kaydı ekler.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 border-start border-4 border-dark shadow-sm">
+                <div class="card-body">
+                    <h3 class="h6 fw-bold">Klinik Yönetimi (Admin)</h3>
+                    <p class="small text-secondary mb-0">
+                        Klinik açık saatlerini, hizmet süre ve ücretlerini, veteriner uzmanlık ve müsaitliklerini
+                        tanımlar; LINQ tabanlı ciro raporlarını izler.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,20 @@
+/* =====================================================================
+   Ortak Düzen Bileşen Stilleri (_Layout.cshtml.css)
+   Üst gezinme çubuğu ve sabit alt bilginin dar/geniş ekran hizalamasını korur.
+   ===================================================================== */
+
+a.navbar-brand {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.border-top {
+  border-top: 1px solid #dee2e6;
+}
+
+.footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  min-height: 56px;
+}

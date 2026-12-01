@@ -1,0 +1,60 @@
+/* =====================================================================
+   Mavi İz Veteriner Kliniği - Projeye Özgü Stil Kuralları (site.css)
+   ===================================================================== */
+
+/* 1. Temel tipografi ve sayfa yüksekliği:
+   Dar ekranlarda okunabilirliği korurken alt bilginin içerikle çakışmasını önler. */
+html {
+  font-size: 14px;
+  position: relative;
+  min-height: 100%;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+body {
+  margin-bottom: 72px;
+  background-color: #f8fafc;
+  color: #1e293b;
+}
+
+/* 2. Mavi İz klinik kimlik renkleri ve gezinme çubuğu */
+.maviiz-navbar {
+  background: linear-gradient(90deg, #0f4c81 0%, #1b6ec2 100%);
+}
+
+.maviiz-hero {
+  background: linear-gradient(135deg, #0f4c81 0%, #1d70b8 100%);
+  color: #ffffff;
+}
+
+/* 3. Kart etkileşimleri ve klavye odak halkası:
+   Form elemanları ve düğmelerde erişilebilir odak görünürlüğünü korur. */
+.maviiz-card {
+  transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.maviiz-card:hover {
+  transform: translateY(-2px);
+}
+
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem #ffffff, 0 0 0 0.25rem #1b6ec2;
+}
+
+/* 4. Dar ekran (mobil) koruması:
+   Küçük ekranlarda iki satıra inen alt bilginin ana içerik üzerine binmesini engeller. */
+@media (max-width: 575.98px) {
+  body {
+    margin-bottom: 96px;
+  }
+}

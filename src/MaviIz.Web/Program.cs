@@ -1,10 +1,25 @@
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.WebEncoders;
+using MaviIz.Web.Data;
+using MaviIz.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Bağımlılıkların Kaydı (Dependency Injection):
+// Zaman ve klinik saat dilimi servislerini tekil (Singleton) olarak kaydeder; böylece tüm uygulama
+// boyunca İstanbul saat dilimi ("Europe/Istanbul" / "Turkey Standard Time") tek kaynaktan çözülür.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IKlinikSaatServisi, KlinikSaatServisi>();
+
+// EF Core SQLite veritabanı bağlamını kaydeder. ApplicationDbContext, Identity tablolarını ve
+// Mavi İz klinik varlıklarını içerir; Identity oturum/rol ara yazılımları bir sonraki adımda eklenecektir.
+var baglantiDizesi = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? "Data Source=maviiz.db";
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlite(baglantiDizesi));
+
 // MVC denetleyicilerini (Controller) ve Razor görünümlerini (View) uygulama konteynerine ekler.
 builder.Services.AddControllersWithViews();
 

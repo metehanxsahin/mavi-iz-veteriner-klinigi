@@ -1,0 +1,56 @@
+@model GirisViewModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+@*
+    Kullanıcı Giriş Ekranı:
+    Üye, Veteriner ve Admin rollerindeki tüm kullanıcılar aynı form üzerinden oturum açar;
+    yetki sınırları giriş sonrasında kullanıcının Identity rollerine göre sunucuda uygulanır.
+*@
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-1">Sisteme Giriş</h1>
+                <p class="text-secondary small mb-4">
+                    Kayıtlı e-posta adresiniz ve parolanızla hesabınıza giriş yapın.
+                </p>
+
+                <form asp-controller="Hesap" asp-action="Giris" method="post" novalidate>
+                    <input type="hidden" asp-for="DonusAdresi" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Eposta" class="form-label fw-medium"></label>
+                        <input asp-for="Eposta" class="form-control" autocomplete="username" />
+                        <span asp-validation-for="Eposta" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Parola" class="form-label fw-medium"></label>
+                        <input asp-for="Parola" class="form-control" autocomplete="current-password" />
+                        <span asp-validation-for="Parola" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="BeniHatirla" class="form-check-input" />
+                        <label asp-for="BeniHatirla" class="form-check-label small"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Giriş Yap</button>
+                </form>
+
+                <hr class="my-4" />
+                <p class="text-center small text-secondary mb-0">
+                    Hesabınız yok mu?
+                    <a asp-controller="Hesap" asp-action="Kayit" asp-route-returnUrl="@Model.DonusAdresi">Yeni Üye Kaydı Açın</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

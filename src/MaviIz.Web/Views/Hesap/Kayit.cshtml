@@ -1,0 +1,66 @@
+@model KayitViewModel
+@{
+    ViewData["Title"] = "Üye Ol";
+    var donusAdresi = ViewData["ReturnUrl"] as string;
+}
+
+@*
+    Hayvan Sahibi Kayıt Ekranı:
+    Açık üyelik formu yalnızca Ad Soyad, E-posta ve Parola bilgilerini toplar.
+    Kullanıcı rolü formda yer almaz; sunucu her yeni kaydı otomatik olarak "Üye" rolüne atar.
+*@
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-1">Hayvan Sahibi Üyeliği</h1>
+                <p class="text-secondary small mb-4">
+                    Evcil hayvanlarınızı kaydetmek ve randevu almak için yeni bir üye hesabı oluşturun.
+                </p>
+
+                <form asp-controller="Hesap" asp-action="Kayit" method="post" novalidate>
+                    <input type="hidden" name="returnUrl" value="@donusAdresi" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="AdSoyad" class="form-label fw-medium"></label>
+                        <input asp-for="AdSoyad" class="form-control" autocomplete="name" />
+                        <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Eposta" class="form-label fw-medium"></label>
+                        <input asp-for="Eposta" class="form-control" autocomplete="email" />
+                        <span asp-validation-for="Eposta" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Parola" class="form-label fw-medium"></label>
+                        <input asp-for="Parola" class="form-control" autocomplete="new-password" />
+                        <div class="form-text">En az 6 karakter; büyük harf, küçük harf ve rakam içermelidir.</div>
+                        <span asp-validation-for="Parola" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ParolaTekrar" class="form-label fw-medium"></label>
+                        <input asp-for="ParolaTekrar" class="form-control" autocomplete="new-password" />
+                        <span asp-validation-for="ParolaTekrar" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Üye Hesabı Oluştur</button>
+                </form>
+
+                <hr class="my-4" />
+                <p class="text-center small text-secondary mb-0">
+                    Zaten hesabınız var mı?
+                    <a asp-controller="Hesap" asp-action="Giris" asp-route-returnUrl="@donusAdresi">Giriş Yapın</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @* Tarayıcı tarafında anlık alan doğrulaması için jQuery Validation betiklerini yükler. *@
+    <partial name="_ValidationScriptsPartial" />
+}

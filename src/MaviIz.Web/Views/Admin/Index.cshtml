@@ -1,0 +1,64 @@
+@model AdminPanelViewModel
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+@*
+    Yönetim Paneli Ana Ekranı:
+    Yalnızca Admin rolüne sahip kullanıcılar AdminController üzerinden bu görünüme ulaşabilir.
+*@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Yönetim Paneli</h1>
+        <p class="text-secondary small mb-0">
+            Mavi İz Veteriner Kliniği yönetim özeti · Etkin yönetici: <strong>@Model.YoneticiEposta</strong>
+        </p>
+    </div>
+    <span class="badge text-bg-dark px-3 py-2 align-self-start align-self-md-center">Rol: Admin</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-secondary small">Kayıtlı Hesap</div>
+                <div class="fs-3 fw-bold text-primary">@Model.ToplamKullaniciSayisi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-secondary small">Tanımlı Hizmet</div>
+                <div class="fs-3 fw-bold text-primary">@Model.ToplamHizmetSayisi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-secondary small">Veteriner Hekim</div>
+                <div class="fs-3 fw-bold text-primary">@Model.ToplamVeterinerSayisi</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-secondary small">Kayıtlı Hayvan</div>
+                <div class="fs-3 fw-bold text-primary">@Model.ToplamHayvanSayisi</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <h2 class="h6 fw-bold mb-2">Yetkilendirme Doğrulaması</h2>
+        <p class="small text-secondary mb-0">
+            Bu ekran sunucu tarafında <code>[Authorize(Roles = Roller.Admin)]</code> ile korunmaktadır.
+            Yönetici kimliği (<code>@Model.YoneticiKullaniciId</code>) istemci formundan değil, doğrulanmış
+            Identity oturum taleplerinden okunur.
+        </p>
+    </div>
+</div>

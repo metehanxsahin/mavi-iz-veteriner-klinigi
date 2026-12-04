@@ -33,10 +33,51 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
+                        @*
+                            Arayüzde bağlantıyı gizlemek yalnızca görsel kolaylıktır; tek başına güvenlik sağlamaz.
+                            Üye rolündeki bir kullanıcı adres çubuğuna doğrudan /Admin yazsa bile sunucudaki
+                            [Authorize(Roles = Roller.Admin)] özniteliği isteği HTTP 403 ile engeller.
+                        *@
+                        @if (User.IsInRole(Roller.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Admin" asp-action="Index">Yönetim Paneli</a>
+                            </li>
+                        }
                     </ul>
-                    <span class="navbar-text small text-light opacity-75">
-                        Randevu ve Hasta Takip Sistemi
-                    </span>
+                    <ul class="navbar-nav ms-auto align-items-md-center gap-2">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var rolEtiketi = User.IsInRole(Roller.Admin)
+                                ? Roller.Admin
+                                : User.IsInRole(Roller.Veteriner)
+                                    ? Roller.Veteriner
+                                    : Roller.Uye;
+                            <li class="nav-item">
+                                <span class="navbar-text small text-light me-2">
+                                    @User.Identity.Name
+                                    <span class="badge text-bg-light text-primary ms-1">@rolEtiketi</span>
+                                </span>
+                            </li>
+                            <li class="nav-item">
+                                @* Çıkış işlemi CSRF saldırılarını önlemek için sahtecilik önleyici belirteçli POST formu kullanır. *@
+                                <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Hesap" asp-action="Giris">Giriş Yap</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-light btn-sm text-primary fw-semibold px-3" asp-controller="Hesap" asp-action="Kayit">
+                                    Üye Ol
+                                </a>
+                            </li>
+                        }
+                    </ul>
                 </div>
             </div>
         </nav>

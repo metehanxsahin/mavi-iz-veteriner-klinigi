@@ -1,8 +1,11 @@
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.WebEncoders;
 using MaviIz.Web.Data;
+using MaviIz.Web.Data.Entities;
+using MaviIz.Web.Security;
 using MaviIz.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,12 +16,58 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IKlinikSaatServisi, KlinikSaatServisi>();
 
-// EF Core SQLite veritabanı bağlamını kaydeder. ApplicationDbContext, Identity tablolarını ve
-// Mavi İz klinik varlıklarını içerir; Identity oturum/rol ara yazılımları bir sonraki adımda eklenecektir.
-var baglantiDizesi = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Data Source=maviiz.db";
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(baglantiDizesi));
+// EF Core SQLite veritabanı bağlamını kaydeder. Bağlantı dizesi IConfiguration üzerinden
+// gecikmeli (lazy) çözülür; böylece geliştirme ortamındaki appsettings / user-secrets ve
+// testlerdeki geçici SQLite yapılandırmaları tam olarak birleştikten sonra okunur.
+builder.Services.AddDbContext<ApplicationDbContext>((hizmetSaglayici, options) =>
+{
+    var yapilandirma = hizmetSaglayici.GetRequiredService<IConfiguration>();
+    var baglantiDizesi = yapilandirma.GetConnectionString("DefaultConnection")
+        ?? "Data Source=maviiz.db";
+    options.UseSqlite(baglantiDizesi);
+});
+
+// ASP.NET Core Identity servislerini (kullanıcı, rol, parola politikası ve Türkçe hata mesajları)
+// kaydeder. Normal üyelikte en az 6 karakter, büyük harf, küçük harf ve rakam zorunludur.
+builder.Services.AddIdentity<UygulamaKullanicisi, IdentityRole>(options =>
+    {
+        options.Password.RequiredLength = 6;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = false;
+
+        options.User.RequireUniqueEmail = true;
+        options.SignIn.RequireConfirmedAccount = false;
+
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<TurkceIdentityErrorDescriber>()
+    .AddDefaultTokenProviders();
+
+// Oturum çerezi ayarları: kimliği doğrulanmamış istekleri /Hesap/Giris ekranına,
+// yetkisi yetersiz oturumları ise /Hesap/ErisimEngellendi ekranına yönlendirir.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Hesap/Giris";
+    options.LogoutPath = "/Hesap/Cikis";
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+    options.Cookie.Name = "MaviIz.Oturum";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.SlidingExpiration = true;
+});
+
+// Servislerin oturum sahibinin kimliğini istemci parametresinden değil, güvenilir HTTP bağlamından
+// (ClaimsPrincipal) okuyabilmesi için erişici ve oturum servisini kaydeder.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IOturumKullaniciServisi, OturumKullaniciServisi>();
+
+// Uygulama açılışında üç rolü çoğaltmadan oluşturan ve yalnız yerel geliştirme ortamında
+// tanımlıysa demo yönetici hesabını ilk kez ekleyen barındırılan hizmeti kaydeder.
+builder.Services.AddHostedService<KimlikBaslangicHizmeti>();
 
 // MVC denetleyicilerini (Controller) ve Razor görünümlerini (View) uygulama konteynerine ekler.
 builder.Services.AddControllersWithViews();
@@ -48,6 +97,12 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+
+// Yetkilendirme sırası kararı:
+// Önce UseAuthentication() gelen çerezden kullanıcının kim olduğunu çözer (oturum açma denetimi);
+// ardından UseAuthorization() bu kimliğin hedef action'daki [Authorize(Roles = ...)] koşuluna
+// yetkili olup olmadığını denetler. UseAuthentication() unutulursa oturumlu Admin bile anonim sayılır.
+app.UseAuthentication();
 app.UseAuthorization();
 app.MapStaticAssets();
 

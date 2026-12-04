@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "Erişim Engellendi";
+    var hedeflenenAdres = ViewData["ReturnUrl"] as string;
+}
+
+@*
+    HTTP 403 Erişim Engellendi Ekranı:
+    Kullanıcı oturum açmış olsa bile (ör. Üye rolünde), istenen işlem için gerekli role sahip
+    değilse sunucu bu sayfayı HTTP 403 durum koduyla döndürür.
+*@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="alert alert-warning border-warning shadow-sm p-4" role="alert">
+            <h1 class="h4 fw-bold mb-2">Bu Alana Erişim Yetkiniz Yok</h1>
+            <p class="mb-3">
+                Oturumunuz açık ancak görüntülemeye çalıştığınız sayfa yalnızca yetkili klinik rollerine
+                açıktır.
+            </p>
+            @if (!string.IsNullOrWhiteSpace(hedeflenenAdres))
+            {
+                <p class="small text-muted mb-3">
+                    İstenen adres: <code>@hedeflenenAdres</code>
+                </p>
+            }
+            <a class="btn btn-primary btn-sm" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
+        </div>
+    </div>
+</div>

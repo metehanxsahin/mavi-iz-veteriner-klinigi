@@ -11,6 +11,12 @@ public sealed class AdminPanelViewModel
     /// <summary>Oturumdaki yöneticinin e-posta adresi.</summary>
     public required string YoneticiEposta { get; init; }
 
+    /// <summary>Tek klinik kaydının sistemde başlatılıp başlatılmadığını gösterir.</summary>
+    public bool KlinikBaslatildiMi { get; init; }
+
+    /// <summary>Başlatılmış kliniğin adı veya henüz başlatılmadığını belirten özet metin.</summary>
+    public required string KlinikAdi { get; init; }
+
     /// <summary>Sistemde kayıtlı toplam kullanıcı sayısı.</summary>
     public int ToplamKullaniciSayisi { get; init; }
 

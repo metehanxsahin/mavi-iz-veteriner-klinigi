@@ -1,0 +1,133 @@
+@model KlinikAyarlariViewModel
+@{
+    ViewData["Title"] = "Klinik Ayarları ve Çalışma Saatleri";
+}
+
+@*
+    Klinik Ayarları ve Haftalık Çalışma Saatleri Ekranı:
+    Sol sütunda tek kliniğin bilgileri ile yeni aralık ekleme formu yer alır;
+    sağ sütunda ise haftanın 7 günü (açık aralıklar ve "Kapalı" gün rozetleri) listelenir.
+*@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Klinik Ayarları ve Çalışma Saatleri</h1>
+        <p class="text-secondary small mb-0">
+            Saat Dilimi: <code>@Model.SaatDilimi</code> · Öğle arası aynı güne iki ayrı aralık (ör. 09.00–12.00 ve 13.00–17.00) eklenerek temsil edilir.
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm align-self-start align-self-md-center" asp-controller="Admin" asp-action="Index">
+        Yönetim Paneline Dön
+    </a>
+</div>
+
+@if (TempData["BasariMesaji"] is string basariMesaji)
+{
+    <div class="alert alert-success py-2 small shadow-sm" role="alert">@basariMesaji</div>
+}
+
+@if (TempData["HataMesaji"] is string hataMesaji)
+{
+    <div class="alert alert-danger py-2 small shadow-sm" role="alert">@hataMesaji</div>
+}
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger py-2 small shadow-sm" role="alert"></div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">
+                    @(Model.KlinikBaslatildiMi ? "Klinik Bilgileri" : "Tek Kliniği Başlat")
+                </h2>
+                <p class="small text-secondary mb-3">
+                    @(Model.KlinikBaslatildiMi
+                        ? "Kliniğin adını ve iletişim bilgilerini güncelleyin."
+                        : "Boş veritabanında ilk klinik kaydını buradan oluşturun.")
+                </p>
+                <partial name="_KlinikBilgiFormu" model="Model.KlinikBilgi" />
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">Yeni Çalışma Aralığı Ekle</h2>
+                <p class="small text-secondary mb-3">
+                    Kaydı bulunmayan günler kapalıdır; öğle arası için aynı güne sabah ve öğleden sonra aralığı ekleyin.
+                </p>
+                @if (Model.KlinikBaslatildiMi)
+                {
+                    <partial name="_CalismaAraligiFormu" model="Model.YeniAralik" />
+                }
+                else
+                {
+                    <div class="alert alert-info py-2 small mb-0">
+                        Çalışma saatlerini tanımlamak için önce yukarıdaki formdan kliniği kaydedin.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Haftalık Çalışma Takvimi</h2>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 140px;">Gün</th>
+                                <th>Açık Çalışma Aralıkları</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var gun in GunYardimcisi.HaftaninGunleri)
+                            {
+                                var gunAraliklari = Model.CalismaAraliklari
+                                    .Where(a => a.Gun == gun)
+                                    .OrderBy(a => a.BaslangicSaati)
+                                    .ToList();
+                                <tr>
+                                    <td class="fw-semibold">@GunYardimcisi.TurkceGunAdi(gun)</td>
+                                    <td>
+                                        @if (gunAraliklari.Count == 0)
+                                        {
+                                            <span class="badge text-bg-secondary">Kapalı</span>
+                                        }
+                                        else
+                                        {
+                                            <div class="d-flex flex-wrap gap-2">
+                                                @foreach (var aralik in gunAraliklari)
+                                                {
+                                                    <div class="border rounded-3 px-2 py-1 bg-light d-inline-flex align-items-center gap-2">
+                                                        <span class="small fw-medium">
+                                                            @aralik.BaslangicSaati.ToString("HH:mm")–@aralik.BitisSaati.ToString("HH:mm")
+                                                        </span>
+                                                        <form asp-controller="Admin" asp-action="CalismaAraligiSil" method="post" class="d-inline">
+                                                            <input type="hidden" name="id" value="@aralik.Id" />
+                                                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2"
+                                                                    title="Bu çalışma aralığını kaldır">
+                                                                Sil
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

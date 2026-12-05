@@ -1,0 +1,51 @@
+@model HizmetDetayViewModel
+@{
+    ViewData["Title"] = "Hizmet Detayı";
+}
+
+@* Hizmet Detay Ekranı: hizmet süresi, TL ücreti, kuruş karşılığı ve kullanım sayılarını gösterir. *@
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h1 class="h4 fw-bold mb-1">@Model.Hizmet.Ad</h1>
+                        <span class="badge @(Model.Hizmet.AktifMi ? "text-bg-success" : "text-bg-secondary")">
+                            @(Model.Hizmet.AktifMi ? "Aktif Hizmet" : "Pasif Hizmet")
+                        </span>
+                    </div>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="AdminHizmetler" asp-action="Index">Listeye Dön</a>
+                </div>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-secondary">Klinik</dt>
+                    <dd class="col-sm-8">@Model.Hizmet.Klinik.Ad</dd>
+
+                    <dt class="col-sm-4 text-secondary">Süre</dt>
+                    <dd class="col-sm-8">@Model.Hizmet.SureDakika dakika</dd>
+
+                    <dt class="col-sm-4 text-secondary">Ücret</dt>
+                    <dd class="col-sm-8 fw-semibold">
+                        @Model.UcretTlMetni
+                        <span class="small text-muted fw-normal">(@Model.Hizmet.UcretKurus kuruş)</span>
+                    </dd>
+
+                    <dt class="col-sm-4 text-secondary">Açıklama</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.Hizmet.Aciklama) ? "Belirtilmedi" : Model.Hizmet.Aciklama)</dd>
+
+                    <dt class="col-sm-4 text-secondary">İlişkili Randevu Sayısı</dt>
+                    <dd class="col-sm-8">@Model.IliskiliRandevuSayisi</dd>
+
+                    <dt class="col-sm-4 text-secondary">Yetkin Hekim Sayısı</dt>
+                    <dd class="col-sm-8">@Model.AtanmisVeterinerSayisi</dd>
+                </dl>
+
+                <div class="d-flex gap-2">
+                    <a class="btn btn-primary btn-sm" asp-controller="AdminHizmetler" asp-action="Duzenle" asp-route-id="@Model.Hizmet.Id">Düzenle</a>
+                    <a class="btn btn-outline-danger btn-sm" asp-controller="AdminHizmetler" asp-action="Sil" asp-route-id="@Model.Hizmet.Id">Sil</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

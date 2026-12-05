@@ -1,0 +1,29 @@
+@model KlinikBilgiFormViewModel
+
+@*
+    Klinik Bilgi Formu Kısmi Görünümü:
+    Tek klinik kaydını başlatmak veya adını/iletişim bilgilerini güncellemek için doğrudan
+    KlinikBilgiFormViewModel alanlarını sunucuya gönderir.
+*@
+<form asp-controller="Admin" asp-action="Klinik" method="post" novalidate>
+    @if (ViewData["FormEtkin"] is false)
+    {
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+    }
+    <div class="mb-3">
+        <label asp-for="Ad" class="form-label fw-medium"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Adres" class="form-label fw-medium"></label>
+        <input asp-for="Adres" class="form-control" />
+        <span asp-validation-for="Adres" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Telefon" class="form-label fw-medium"></label>
+        <input asp-for="Telefon" class="form-control" />
+        <span asp-validation-for="Telefon" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-primary w-100 fw-semibold">Klinik Bilgilerini Kaydet</button>
+</form>

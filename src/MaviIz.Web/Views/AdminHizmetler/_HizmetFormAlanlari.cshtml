@@ -1,0 +1,41 @@
+@model HizmetFormViewModel
+
+@*
+    Ortak Hizmet Form Alanları Kısmi Görünümü:
+    Ekleme (Olustur) ve güncelleme (Duzenle) ekranlarının ortak alanlarını ve istemci/sunucu
+    doğrulama kurallarını (pozitif dakika süresi, sıfır veya büyük TL ücreti) tek yerde toplar.
+*@
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+<div class="mb-3">
+    <label asp-for="Ad" class="form-label fw-medium"></label>
+    <input asp-for="Ad" class="form-control" placeholder="ör. Genel Muayene" />
+    <span asp-validation-for="Ad" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Aciklama" class="form-label fw-medium"></label>
+    <textarea asp-for="Aciklama" class="form-control" rows="3" placeholder="Hizmet kapsamını kısaca açıklayın (isteğe bağlı)"></textarea>
+    <span asp-validation-for="Aciklama" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="SureDakika" class="form-label fw-medium"></label>
+        <input asp-for="SureDakika" type="number" min="1" max="480" class="form-control" />
+        <div class="form-text">Pozitif dakika değeri (ör. 30 veya 15).</div>
+        <span asp-validation-for="SureDakika" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="UcretTl" class="form-label fw-medium"></label>
+        @* Formda TL cinsinden metin alınır; kuruş dönüşümü sunucuda ParaBirimiDonusturucu ile yapılır. *@
+        <input asp-for="UcretTl" type="text" inputmode="decimal" class="form-control" placeholder="ör. 600 veya 350,50" />
+        <div class="form-text">Sıfır veya pozitif TL tutarı; kuruşa sunucuda çevrilir.</div>
+        <span asp-validation-for="UcretTl" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="form-check mb-4">
+    <input asp-for="AktifMi" class="form-check-input" />
+    <label asp-for="AktifMi" class="form-check-label"></label>
+</div>

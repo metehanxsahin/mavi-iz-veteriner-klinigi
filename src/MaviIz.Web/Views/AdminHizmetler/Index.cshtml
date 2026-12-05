@@ -1,0 +1,99 @@
+@model IReadOnlyList<Hizmet>
+@{
+    ViewData["Title"] = "Hizmet Yönetimi";
+    var klinikBaslatildiMi = ViewData["KlinikBaslatildiMi"] is true;
+}
+
+@*
+    Hizmet Listesi Ekranı:
+    Veritabanında tam sayı kuruş olarak saklanan ücretler ParaBirimiDonusturucu üzerinden
+    okunabilir Türkçe TL biçimine dönüştürülerek tabloda gösterilir.
+*@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Hizmet Yönetimi</h1>
+        <p class="text-secondary small mb-0">
+            Klinikte sunulan muayene, aşı ve bakım hizmetlerinin süre ve TL ücret tarifeleri.
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" asp-controller="Admin" asp-action="Index">Yönetim Paneli</a>
+        @if (klinikBaslatildiMi)
+        {
+            <a class="btn btn-primary btn-sm" asp-controller="AdminHizmetler" asp-action="Olustur">Yeni Hizmet Ekle</a>
+        }
+    </div>
+</div>
+
+@if (TempData["BasariMesaji"] is string basariMesaji)
+{
+    <div class="alert alert-success py-2 small shadow-sm" role="alert">@basariMesaji</div>
+}
+
+@if (!klinikBaslatildiMi)
+{
+    <div class="alert alert-warning shadow-sm d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2" role="alert">
+        <div>
+            Hizmet tanımlamadan önce tek kliniği başlatmanız gerekir.
+        </div>
+        <a class="btn btn-primary btn-sm text-nowrap" asp-controller="Admin" asp-action="Klinik">Kliniği Başlat</a>
+    </div>
+}
+else if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="text-secondary mb-3">Henüz tanımlı bir klinik hizmeti bulunmuyor.</p>
+            <a class="btn btn-primary btn-sm" asp-controller="AdminHizmetler" asp-action="Olustur">İlk Hizmeti Ekle</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hizmet Adı</th>
+                        <th>Süre</th>
+                        <th>Ücret</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var hizmet in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@hizmet.Ad</div>
+                                @if (!string.IsNullOrWhiteSpace(hizmet.Aciklama))
+                                {
+                                    <div class="small text-secondary">@hizmet.Aciklama</div>
+                                }
+                            </td>
+                            <td>@hizmet.SureDakika dakika</td>
+                            <td class="fw-medium">@ParaBirimiDonusturucu.KurustanTlMetnine(hizmet.UcretKurus)</td>
+                            <td>
+                                @if (hizmet.AktifMi)
+                                {
+                                    <span class="badge text-bg-success">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Pasif</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-outline-secondary btn-sm" asp-controller="AdminHizmetler" asp-action="Detay" asp-route-id="@hizmet.Id">Detay</a>
+                                <a class="btn btn-outline-primary btn-sm" asp-controller="AdminHizmetler" asp-action="Duzenle" asp-route-id="@hizmet.Id">Düzenle</a>
+                                <a class="btn btn-outline-danger btn-sm" asp-controller="AdminHizmetler" asp-action="Sil" asp-route-id="@hizmet.Id">Sil</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

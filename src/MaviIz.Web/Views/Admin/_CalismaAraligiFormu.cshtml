@@ -1,0 +1,38 @@
+@model CalismaAraligiFormViewModel
+
+@*
+    Çalışma Aralığı Ekleme Formu Kısmi Görünümü:
+    Aynı güne 09.00–12.00 ve 13.00–17.00 şeklinde iki ayrı aralık eklendiğinde 12.00–13.00
+    arası öğle tatili olarak korunur; hiç aralığı olmayan günler ise kapalı sayılır.
+*@
+<form asp-controller="Admin" asp-action="CalismaAraligiEkle" method="post" novalidate>
+    <div class="mb-3">
+        <label asp-for="Gun" class="form-label fw-medium"></label>
+        <select asp-for="Gun" class="form-select">
+            @foreach (var gun in GunYardimcisi.HaftaninGunleri)
+            {
+                <option value="@((int)gun)">@GunYardimcisi.TurkceGunAdi(gun)</option>
+            }
+        </select>
+        <span asp-validation-for="Gun" class="text-danger small"></span>
+    </div>
+    <div class="row g-2 mb-3">
+        <div class="col-6">
+            <label asp-for="BaslangicSaati" class="form-label fw-medium"></label>
+            <input asp-for="BaslangicSaati" type="time" class="form-control"
+                   value="@(Model.BaslangicSaati?.ToString("HH:mm"))" />
+            <span asp-validation-for="BaslangicSaati" class="text-danger small"></span>
+        </div>
+        <div class="col-6">
+            <label asp-for="BitisSaati" class="form-label fw-medium"></label>
+            @* data-val-saatsonra öznitelikleri site.js içindeki jQuery Validation kuralını tetikler. *@
+            <input asp-for="BitisSaati" type="time" class="form-control"
+                   value="@(Model.BitisSaati?.ToString("HH:mm"))"
+                   data-val="true"
+                   data-val-saatsonra="Bitiş saati başlangıç saatinden sonra olmalıdır."
+                   data-val-saatsonra-baslangic="BaslangicSaati" />
+            <span asp-validation-for="BitisSaati" class="text-danger small"></span>
+        </div>
+    </div>
+    <button type="submit" class="btn btn-outline-primary w-100 fw-semibold">Çalışma Aralığı Ekle</button>
+</form>

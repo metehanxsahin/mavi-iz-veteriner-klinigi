@@ -1,0 +1,48 @@
+@model HizmetDetayViewModel
+@{
+    ViewData["Title"] = "Hizmet Sil";
+}
+
+@*
+    Hizmet Silme Onayı Ekranı:
+    Hizmet geçmiş veya etkin randevularda kullanılıyorsa yöneticiye açık Türkçe bilgilendirme
+    gösterilir ve geçmiş verilerin korunması adına silme sunucuda da engellenir.
+*@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold text-danger mb-2">Hizmeti Sil</h1>
+                <p class="small text-secondary mb-3">
+                    Aşağıdaki hizmet kaydını silmek üzeresiniz. Bu işlem geri alınamaz.
+                </p>
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                @if (Model.IliskiliRandevuSayisi > 0)
+                {
+                    <div class="alert alert-warning small" role="alert">
+                        <strong>Koruma Uyarısı:</strong> Bu hizmete bağlı <strong>@Model.IliskiliRandevuSayisi</strong> randevu kaydı bulunuyor.
+                        Geçmiş muayene ve ciro kayıtlarını korumak amacıyla bu hizmet silinemez; yeni randevulara kapatmak için düzenleme ekranından pasif duruma getirebilirsiniz.
+                    </div>
+                }
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-secondary">Hizmet Adı</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.Hizmet.Ad</dd>
+
+                    <dt class="col-sm-4 text-secondary">Süre</dt>
+                    <dd class="col-sm-8">@Model.Hizmet.SureDakika dakika</dd>
+
+                    <dt class="col-sm-4 text-secondary">Ücret</dt>
+                    <dd class="col-sm-8">@Model.UcretTlMetni</dd>
+                </dl>
+
+                <form asp-controller="AdminHizmetler" asp-action="Sil" asp-route-id="@Model.Hizmet.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger btn-sm fw-semibold">Silmeyi Onayla</button>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="AdminHizmetler" asp-action="Index">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

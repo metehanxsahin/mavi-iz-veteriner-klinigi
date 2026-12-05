@@ -1,0 +1,43 @@
+@model VeterinerMusaitlikFormViewModel
+
+@*
+    Hekim Müsaitlik Aralığı Ekleme Formu:
+    Aynı hekimin birbiriyle örtüşen veya bitişi başlangıcından erken olan aralıklarında
+    sunucu ve istemci tarafından doğrudan ilgili alanın (BaslangicSaati / BitisSaati) altında
+    alana özgü hata gösterilir.
+*@
+<form asp-controller="AdminVeterinerler" asp-action="MusaitlikEkle" method="post" novalidate>
+    <input type="hidden" asp-for="VeterinerId" />
+
+    <div class="mb-3">
+        <label asp-for="Gun" class="form-label fw-medium"></label>
+        <select asp-for="Gun" class="form-select">
+            @foreach (var gun in GunYardimcisi.HaftaninGunleri)
+            {
+                <option value="@((int)gun)">@GunYardimcisi.TurkceGunAdi(gun)</option>
+            }
+        </select>
+        <span asp-validation-for="Gun" class="text-danger small"></span>
+    </div>
+
+    <div class="row g-2 mb-3">
+        <div class="col-6">
+            <label asp-for="BaslangicSaati" class="form-label fw-medium"></label>
+            <input asp-for="BaslangicSaati" type="time" class="form-control"
+                   value="@(Model.BaslangicSaati?.ToString("HH:mm"))" />
+            <span asp-validation-for="BaslangicSaati" class="text-danger small"></span>
+        </div>
+        <div class="col-6">
+            <label asp-for="BitisSaati" class="form-label fw-medium"></label>
+            @* data-val-saatsonra öznitelikleri site.js içindeki jQuery Validation kuralını tetikler. *@
+            <input asp-for="BitisSaati" type="time" class="form-control"
+                   value="@(Model.BitisSaati?.ToString("HH:mm"))"
+                   data-val="true"
+                   data-val-saatsonra="Bitiş saati başlangıç saatinden sonra olmalıdır."
+                   data-val-saatsonra-baslangic="BaslangicSaati" />
+            <span asp-validation-for="BitisSaati" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100 fw-semibold">Müsaitlik Aralığı Ekle</button>
+</form>

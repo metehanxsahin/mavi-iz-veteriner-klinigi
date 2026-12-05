@@ -1,0 +1,78 @@
+@model VeterinerFormViewModel
+
+@*
+    Ortak Veteriner Profil Alanları Kısmi Görünümü:
+    Ad soyad, unvan, biyografi, mevcut/yeni uzmanlık alanları ve hekimin verebildiği
+    hizmet onay kutularını Olustur ve Duzenle formlarında ortak olarak sunar.
+*@
+<div class="mb-3">
+    <label asp-for="AdSoyad" class="form-label fw-medium"></label>
+    <input asp-for="AdSoyad" class="form-control" placeholder="ör. Vet. Hek. Elif Demir" />
+    <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Unvan" class="form-label fw-medium"></label>
+    <input asp-for="Unvan" class="form-control" placeholder="ör. Uzman Veteriner Hekim" />
+    <span asp-validation-for="Unvan" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Biyografi" class="form-label fw-medium"></label>
+    <textarea asp-for="Biyografi" class="form-control" rows="2" placeholder="Kısa mesleki tanıtım (isteğe bağlı)"></textarea>
+    <span asp-validation-for="Biyografi" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label class="form-label fw-medium">Uzmanlık Alanları</label>
+    @if (Model.TumUzmanliklar.Count > 0)
+    {
+        <div class="row g-2 mb-2">
+            @foreach (var uzmanlik in Model.TumUzmanliklar)
+            {
+                var isaretli = Model.SeciliUzmanlikIdleri.Contains(uzmanlik.Id);
+                <div class="col-6 col-md-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="SeciliUzmanlikIdleri"
+                               value="@uzmanlik.Id" id="uzmanlik_@uzmanlik.Id"
+                               checked="@(isaretli ? "checked" : null)" />
+                        <label class="form-check-label small" for="uzmanlik_@uzmanlik.Id">@uzmanlik.Ad</label>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    <label asp-for="YeniUzmanliklar" class="form-label small text-secondary"></label>
+    <input asp-for="YeniUzmanliklar" class="form-control form-control-sm"
+           placeholder="ör. Küçük Hayvan, Cerrahi, Dermatoloji" />
+</div>
+
+<div class="mb-4">
+    <label class="form-label fw-medium">Verebildiği Hizmetler</label>
+    @if (Model.TumHizmetler.Count == 0)
+    {
+        <div class="alert alert-info py-2 small mb-0">
+            Henüz tanımlı hizmet bulunmuyor. Önce <a asp-controller="AdminHizmetler" asp-action="Index">Hizmetler</a> bölümünden hizmet ekleyebilirsiniz.
+        </div>
+    }
+    else
+    {
+        <div class="row g-2">
+            @foreach (var hizmet in Model.TumHizmetler)
+            {
+                var secili = Model.SeciliHizmetIdleri.Contains(hizmet.Id);
+                <div class="col-md-6">
+                    <div class="form-check border rounded-2 p-2 ps-4 bg-light">
+                        <input class="form-check-input" type="checkbox" name="SeciliHizmetIdleri"
+                               value="@hizmet.Id" id="hizmet_@hizmet.Id"
+                               checked="@(secili ? "checked" : null)" />
+                        <label class="form-check-label small w-100" for="hizmet_@hizmet.Id">
+                            <strong>@hizmet.Ad</strong>
+                            <span class="text-secondary">(@hizmet.SureDakika dk · @ParaBirimiDonusturucu.KurustanTlMetnine(hizmet.UcretKurus))</span>
+                        </label>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

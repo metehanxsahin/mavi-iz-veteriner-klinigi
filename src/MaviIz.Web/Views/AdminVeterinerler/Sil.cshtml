@@ -1,0 +1,46 @@
+@model VeterinerDetayViewModel
+@{
+    ViewData["Title"] = "Veteriner Profili Sil";
+}
+
+@*
+    Veteriner Silme Onayı Ekranı:
+    Hekimin randevu veya aşı geçmişi varsa klinik kayıt bütünlüğünü korumak için silme
+    engellenir; bağımsız bir profil silindiğinde ise bağlı Identity hesabındaki Veteriner rolü
+    sunucu tarafından tutarlı biçimde kaldırılır.
+*@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold text-danger mb-2">Veteriner Profilini Sil</h1>
+                <p class="small text-secondary mb-3">
+                    Bu işlem bağımsız hekim profilini siler ve bağlı kullanıcı hesabından <code>Veteriner</code> rolünü kaldırır.
+                </p>
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                @if (Model.IliskiliRandevuSayisi > 0 || Model.IliskiliAsiSayisi > 0)
+                {
+                    <div class="alert alert-warning small" role="alert">
+                        <strong>Koruma Uyarısı:</strong> Bu hekime ait <strong>@Model.IliskiliRandevuSayisi</strong> randevu ve
+                        <strong>@Model.IliskiliAsiSayisi</strong> aşı kaydı bulunduğu için klinik geçmişini korumak amacıyla profil silinemez.
+                    </div>
+                }
+
+                <dl class="row small mb-4">
+                    <dt class="col-sm-5 text-secondary">Ad Soyad</dt>
+                    <dd class="col-sm-7 fw-semibold">@Model.Veteriner.AdSoyad</dd>
+
+                    <dt class="col-sm-5 text-secondary">Bağlı Hesap</dt>
+                    <dd class="col-sm-7">@Model.Veteriner.Kullanici.Email</dd>
+                </dl>
+
+                <form asp-controller="AdminVeterinerler" asp-action="Sil" asp-route-id="@Model.Veteriner.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger btn-sm fw-semibold">Silmeyi Onayla</button>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="AdminVeterinerler" asp-action="Detay" asp-route-id="@Model.Veteriner.Id">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

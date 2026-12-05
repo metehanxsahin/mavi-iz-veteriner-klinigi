@@ -1,0 +1,74 @@
+@model VeterinerFormViewModel
+@{
+    ViewData["Title"] = "Yeni Veteriner Ekle";
+    var klinikBaslatildiMi = ViewData["KlinikBaslatildiMi"] is true;
+}
+
+@*
+    Yeni Veteriner Hekim Ekleme Ekranı:
+    Profili ya henüz hekime bağlı olmayan bir mevcut Identity hesabına bağlar ya da yeni
+    bir hekim kullanıcı hesabı oluşturur ve ilgili hesaba sunucuda "Veteriner" rolü atar.
+*@
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1 class="h4 fw-bold mb-0">Yeni Veteriner Hekim Ekle</h1>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="AdminVeterinerler" asp-action="Index">Listeye Dön</a>
+                </div>
+
+                @if (!klinikBaslatildiMi)
+                {
+                    <div class="alert alert-warning small">
+                        Hekim eklemeden önce <a asp-controller="Admin" asp-action="Klinik">Klinik Ayarları</a> sayfasından tek kliniği başlatın.
+                    </div>
+                }
+
+                <form asp-controller="AdminVeterinerler" asp-action="Olustur" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                    <div class="border rounded-3 p-3 mb-4 bg-light">
+                        <h2 class="h6 fw-bold mb-2">Identity Hesap Bağlantısı (1:1)</h2>
+                        <p class="small text-secondary mb-3">
+                            Hekimin sisteme giriş yapabilmesi için profili benzersiz bir kullanıcı hesabına bağlanır.
+                            Mevcut bağımsız bir hesabı seçebilir veya doğrudan yeni bir hesap oluşturabilirsiniz.
+                        </p>
+                        <div class="mb-3">
+                            <label asp-for="MevcutKullaniciId" class="form-label small fw-medium"></label>
+                            <select asp-for="MevcutKullaniciId" class="form-select form-select-sm">
+                                <option value="">-- Yeni hesap oluştur (aşağıdaki e-posta/parolayı doldurun) --</option>
+                                @foreach (var kullanici in Model.BagimsizKullanicilar)
+                                {
+                                    <option value="@kullanici.Id">@kullanici.Email (@kullanici.AdSoyad)</option>
+                                }
+                            </select>
+                            <span asp-validation-for="MevcutKullaniciId" class="text-danger small"></span>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label asp-for="YeniHesapEposta" class="form-label small fw-medium"></label>
+                                <input asp-for="YeniHesapEposta" class="form-control form-control-sm" placeholder="hekim@maviiz.local" />
+                                <span asp-validation-for="YeniHesapEposta" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="YeniHesapParola" class="form-label small fw-medium"></label>
+                                <input asp-for="YeniHesapParola" class="form-control form-control-sm" autocomplete="new-password" />
+                                <div class="form-text small">En az 6 karakter; büyük/küçük harf ve rakam.</div>
+                                <span asp-validation-for="YeniHesapParola" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <partial name="_VeterinerProfilAlanlari" model="Model" />
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Veteriner Profilini Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

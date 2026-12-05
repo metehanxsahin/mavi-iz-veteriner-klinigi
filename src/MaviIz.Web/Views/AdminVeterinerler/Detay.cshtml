@@ -1,0 +1,159 @@
+@model VeterinerDetayViewModel
+@{
+    ViewData["Title"] = "Veteriner Hekim Detayı";
+}
+
+@*
+    Veteriner Hekim Detay ve Haftalık Müsaitlik Yönetimi Ekranı:
+    Hekimin bağlı Identity hesabı, uzmanlık alanları, verebildiği hizmetler ve haftanın
+    7 gününe ait müsaitlik aralıkları bu ekranda görüntülenip yönetilir.
+*@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">@Model.Veteriner.AdSoyad</h1>
+        <p class="text-secondary small mb-0">
+            @(string.IsNullOrWhiteSpace(Model.Veteriner.Unvan) ? "Veteriner Hekim" : Model.Veteriner.Unvan)
+            · Bağlı Hesap: <strong>@Model.Veteriner.Kullanici.Email</strong>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" asp-controller="AdminVeterinerler" asp-action="Index">Listeye Dön</a>
+        <a class="btn btn-outline-primary btn-sm" asp-controller="AdminVeterinerler" asp-action="Duzenle" asp-route-id="@Model.Veteriner.Id">Profili Düzenle</a>
+        <a class="btn btn-outline-danger btn-sm" asp-controller="AdminVeterinerler" asp-action="Sil" asp-route-id="@Model.Veteriner.Id">Sil</a>
+    </div>
+</div>
+
+@if (TempData["BasariMesaji"] is string basariMesaji)
+{
+    <div class="alert alert-success py-2 small shadow-sm" role="alert">@basariMesaji</div>
+}
+
+@if (TempData["HataMesaji"] is string hataMesaji)
+{
+    <div class="alert alert-danger py-2 small shadow-sm" role="alert">@hataMesaji</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Profil ve Yetki Bilgileri</h2>
+                <dl class="row small mb-0">
+                    <dt class="col-sm-5 text-secondary">Profil Kimliği</dt>
+                    <dd class="col-sm-7"><code>#@Model.Veteriner.Id</code></dd>
+
+                    <dt class="col-sm-5 text-secondary">Identity Hesabı</dt>
+                    <dd class="col-sm-7">@Model.Veteriner.Kullanici.Email</dd>
+
+                    <dt class="col-sm-5 text-secondary">Uzmanlık Alanları</dt>
+                    <dd class="col-sm-7">
+                        @if (Model.Veteriner.VeterinerUzmanliklari.Count == 0)
+                        {
+                            <span class="text-muted">Belirtilmedi</span>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var vu in Model.Veteriner.VeterinerUzmanliklari)
+                                {
+                                    <span class="badge text-bg-info text-dark">@vu.Uzmanlik.Ad</span>
+                                }
+                            </div>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-5 text-secondary">Verebildiği Hizmetler</dt>
+                    <dd class="col-sm-7">
+                        @if (Model.Veteriner.VeterinerHizmetleri.Count == 0)
+                        {
+                            <span class="text-muted">Atanmış hizmet yok</span>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var vh in Model.Veteriner.VeterinerHizmetleri)
+                                {
+                                    <span class="badge text-bg-primary">@vh.Hizmet.Ad</span>
+                                }
+                            </div>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-5 text-secondary">Biyografi</dt>
+                    <dd class="col-sm-7">@(string.IsNullOrWhiteSpace(Model.Veteriner.Biyografi) ? "Belirtilmedi" : Model.Veteriner.Biyografi)</dd>
+
+                    <dt class="col-sm-5 text-secondary">Randevu / Aşı Kaydı</dt>
+                    <dd class="col-sm-7">@Model.IliskiliRandevuSayisi randevu · @Model.IliskiliAsiSayisi aşı</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">Yeni Müsaitlik Aralığı Ekle</h2>
+                <p class="small text-secondary mb-3">
+                    Aynı gün için birden fazla aralık ekleyebilirsiniz; mevcut aralıkla örtüşen saatler reddedilir.
+                </p>
+                <partial name="_VeterinerMusaitlikFormu" model="Model.YeniMusaitlik" />
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Haftalık Müsaitlik Saatleri</h2>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 140px;">Gün</th>
+                                <th>Müsait Aralıklar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var gun in GunYardimcisi.HaftaninGunleri)
+                            {
+                                var gunAraliklari = Model.Veteriner.MusaitlikAraliklari
+                                    .Where(m => m.Gun == gun)
+                                    .OrderBy(m => m.BaslangicSaati)
+                                    .ToList();
+                                <tr>
+                                    <td class="fw-semibold">@GunYardimcisi.TurkceGunAdi(gun)</td>
+                                    <td>
+                                        @if (gunAraliklari.Count == 0)
+                                        {
+                                            <span class="badge text-bg-secondary">Müsaitlik yok</span>
+                                        }
+                                        else
+                                        {
+                                            <div class="d-flex flex-wrap gap-2">
+                                                @foreach (var aralik in gunAraliklari)
+                                                {
+                                                    <div class="border rounded-3 px-2 py-1 bg-light d-inline-flex align-items-center gap-2">
+                                                        <span class="small fw-medium">
+                                                            @aralik.BaslangicSaati.ToString("HH:mm")–@aralik.BitisSaati.ToString("HH:mm")
+                                                        </span>
+                                                        <form asp-controller="AdminVeterinerler" asp-action="MusaitlikSil" method="post" class="d-inline">
+                                                            <input type="hidden" name="veterinerId" value="@Model.Veteriner.Id" />
+                                                            <input type="hidden" name="aralikId" value="@aralik.Id" />
+                                                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Sil</button>
+                                                        </form>
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

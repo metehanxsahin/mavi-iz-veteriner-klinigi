@@ -38,6 +38,12 @@
                             Üye rolündeki bir kullanıcı adres çubuğuna doğrudan /Admin yazsa bile sunucudaki
                             [Authorize(Roles = Roller.Admin)] özniteliği isteği HTTP 403 ile engeller.
                         *@
+                        @if (User.IsInRole(Roller.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Hayvanlarim" asp-action="Index">Hayvanlarım</a>
+                            </li>
+                        }
                         @if (User.IsInRole(Roller.Admin))
                         {
                             <li class="nav-item">

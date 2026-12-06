@@ -1,0 +1,24 @@
+using MaviIz.Web.Data.Entities;
+
+namespace MaviIz.Web.Models.Hayvanlarim;
+
+/// <summary>
+/// Üyenin evcil hayvan detay ve silme onayı ekranlarında kullanılan görünüm modeli.
+/// </summary>
+public class EvcilHayvanDetayViewModel
+{
+    /// <summary>Oturumdaki üyeye ait evcil hayvan varlığı.</summary>
+    public required EvcilHayvan Hayvan { get; init; }
+
+    /// <summary>Türkçe biçimlendirilmiş kilo metni (ör. <c>4,5 kg</c>).</summary>
+    public required string KiloMetni { get; init; }
+
+    /// <summary>Hayvana bağlı toplam randevu sayısı.</summary>
+    public int IliskiliRandevuSayisi { get; init; }
+
+    /// <summary>Hayvana bağlı toplam aşı kaydı sayısı.</summary>
+    public int IliskiliAsiSayisi { get; init; }
+
+    /// <summary>Hayvanın randevu veya aşı geçmişi varsa <c>true</c> döner.</summary>
+    public bool KlinikGecmisiVarMi => IliskiliRandevuSayisi > 0 || IliskiliAsiSayisi > 0;
+}

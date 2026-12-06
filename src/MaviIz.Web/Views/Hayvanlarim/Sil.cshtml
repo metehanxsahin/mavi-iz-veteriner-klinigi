@@ -1,0 +1,60 @@
+@model EvcilHayvanDetayViewModel
+@{
+    ViewData["Title"] = "Hayvan Sil";
+}
+
+@*
+    Evcil Hayvan Silme Onayı Ekranı:
+    Geçmiş randevu veya aşı kayıtlarına bağlı bir hayvanda silme işleminin tıbbi geçmişi
+    bozacağı kullanıcıya açıklanır; bağımsız kayıtlar ise onay sonrası silinebilir.
+*@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold text-danger mb-2">Evcil Hayvanı Sil</h1>
+                <p class="small text-secondary mb-3">
+                    Aşağıdaki evcil hayvan kaydını silmek üzeresiniz. Bu işlem geri alınamaz.
+                </p>
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                @if (Model.KlinikGecmisiVarMi)
+                {
+                    <div class="alert alert-warning small" role="alert">
+                        <strong>Koruma Uyarısı:</strong> Bu hayvana ait <strong>@Model.IliskiliRandevuSayisi</strong> randevu
+                        ve <strong>@Model.IliskiliAsiSayisi</strong> aşı kaydı bulunuyor. Klinik muayene ve aşı geçmişini
+                        korumak amacıyla bu evcil hayvan kaydı silinemez.
+                    </div>
+                }
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-secondary">Ad</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.Hayvan.Ad</dd>
+
+                    <dt class="col-sm-4 text-secondary">Tür / Irk</dt>
+                    <dd class="col-sm-8">@Model.Hayvan.Tur · @Model.Hayvan.Irk</dd>
+
+                    <dt class="col-sm-4 text-secondary">Doğum Tarihi</dt>
+                    <dd class="col-sm-8">@Model.Hayvan.DogumTarihi.ToString("dd.MM.yyyy")</dd>
+
+                    <dt class="col-sm-4 text-secondary">Ağırlık</dt>
+                    <dd class="col-sm-8">@Model.KiloMetni</dd>
+                </dl>
+
+                @*
+                    Razor Silme Formu ve Sunucudaki Son Erişim Denetimi Bağlantısı:
+                    Bu form kullanıcıya tarayıcıda son bir görsel onay ve CSRF (ValidateAntiForgeryToken)
+                    güvenliği sunar; ancak tek başına yeterli değildir. Form gönderildiğinde sunucuda
+                    HayvanlarimController.SilOnay -> EvcilHayvanServisi.HayvanSilAsync çalışır ve silinecek
+                    kayıt veritabanından yeniden (h.Id == hayvanId && h.SahipId == sahipId) koşuluyla
+                    aranır. Böylece ağ isteğindeki id değiştirilse bile başkasının hayvanı asla silinmez.
+                *@
+                <form asp-controller="Hayvanlarim" asp-action="Sil" asp-route-id="@Model.Hayvan.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger btn-sm fw-semibold">Silmeyi Onayla</button>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Hayvanlarim" asp-action="Index">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

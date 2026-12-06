@@ -1,0 +1,63 @@
+@model EvcilHayvanFormViewModel
+@{
+    var bugunIso = (ViewData["BugunKlinikTarihiIso"] as string)
+        ?? DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+@*
+    Evcil Hayvan Ortak Form Alanları:
+    İstemci tarafında jQuery Validate (data-val-*) ve tarayıcı max tarih özelliğiyle anlık
+    geribildirim sağlar; aynı kurallar sunucuda EvcilHayvanServisi tarafından kesin olarak yeniden denetlenir.
+    Formda bilerek SahipId alanı yer almaz; sahiplik daima sunucudaki oturumdan belirlenir.
+*@
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+<div class="mb-3">
+    <label asp-for="Ad" class="form-label fw-semibold"></label>
+    <input asp-for="Ad" class="form-control" autocomplete="off" placeholder="Örn. Çakıl" />
+    <span asp-validation-for="Ad" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="Tur" class="form-label fw-semibold"></label>
+        <input asp-for="Tur" class="form-control" list="hayvanTurleriListesi" autocomplete="off" placeholder="Örn. Kedi, Köpek" />
+        <datalist id="hayvanTurleriListesi">
+            <option value="Kedi"></option>
+            <option value="Köpek"></option>
+            <option value="Kuş"></option>
+            <option value="Tavşan"></option>
+        </datalist>
+        <span asp-validation-for="Tur" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Irk" class="form-label fw-semibold"></label>
+        <input asp-for="Irk" class="form-control" autocomplete="off" placeholder="Örn. Tekir, Golden Retriever" />
+        <span asp-validation-for="Irk" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <label asp-for="DogumTarihi" class="form-label fw-semibold"></label>
+        <input asp-for="DogumTarihi"
+               type="date"
+               class="form-control"
+               min="1980-01-01"
+               max="@bugunIso"
+               data-val-gelecekteolamaz="Doğum tarihi bugünden ileri bir tarih olamaz."
+               data-val-gelecekteolamaz-enbuyuk="@bugunIso" />
+        <span asp-validation-for="DogumTarihi" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="KiloKg" class="form-label fw-semibold"></label>
+        <input asp-for="KiloKg"
+               type="text"
+               inputmode="decimal"
+               class="form-control"
+               placeholder="Örn. 4,5"
+               data-val-pozitifkilo="Kilo sıfırdan büyük olmalıdır (ör. 4,5)." />
+        <div class="form-text">Ondalık için virgül (4,5) veya nokta (4.5) kullanabilirsiniz.</div>
+        <span asp-validation-for="KiloKg" class="text-danger small"></span>
+    </div>
+</div>

@@ -1,0 +1,50 @@
+@model EvcilHayvanDetayViewModel
+@{
+    ViewData["Title"] = $"{Model.Hayvan.Ad} - Hayvan Detayı";
+}
+
+@*
+    Evcil Hayvan Detay Ekranı:
+    Yalnızca oturumdaki üyeye ait hayvanın profil bilgileri ile klinik randevu ve aşı özetini gösterir.
+*@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h1 class="h4 fw-bold mb-1">@Model.Hayvan.Ad</h1>
+                        <p class="text-secondary small mb-0">@Model.Hayvan.Tur · @Model.Hayvan.Irk</p>
+                    </div>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Hayvanlarim" asp-action="Index">Listeye Dön</a>
+                </div>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-secondary">Doğum Tarihi</dt>
+                    <dd class="col-sm-8">@Model.Hayvan.DogumTarihi.ToString("dd.MM.yyyy")</dd>
+
+                    <dt class="col-sm-4 text-secondary">Ağırlık</dt>
+                    <dd class="col-sm-8 fw-medium">@Model.KiloMetni</dd>
+
+                    <dt class="col-sm-4 text-secondary">Randevu Kayıtları</dt>
+                    <dd class="col-sm-8">@Model.IliskiliRandevuSayisi kayıt</dd>
+
+                    <dt class="col-sm-4 text-secondary">Aşı Kayıtları</dt>
+                    <dd class="col-sm-8">@Model.IliskiliAsiSayisi kayıt</dd>
+                </dl>
+
+                @if (Model.KlinikGecmisiVarMi)
+                {
+                    <div class="alert alert-info small mb-4" role="alert">
+                        Bu evcil hayvana bağlı klinik randevu veya aşı geçmişi bulunmaktadır; tıbbi kayıtların bütünlüğü için silinemez.
+                    </div>
+                }
+
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-primary btn-sm" asp-controller="Hayvanlarim" asp-action="Duzenle" asp-route-id="@Model.Hayvan.Id">Düzenle</a>
+                    <a class="btn btn-outline-danger btn-sm" asp-controller="Hayvanlarim" asp-action="Sil" asp-route-id="@Model.Hayvan.Id">Sil</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

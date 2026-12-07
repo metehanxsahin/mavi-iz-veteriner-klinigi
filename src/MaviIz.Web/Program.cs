@@ -65,11 +65,12 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IOturumKullaniciServisi, OturumKullaniciServisi>();
 
-// Klinik çalışma aralıkları, hizmet CRUD, veteriner hekim ve üye evcil hayvan iş kurallarını yöneten ortak servisleri kaydeder.
+// Klinik çalışma aralıkları, hizmet CRUD, veteriner hekim, üye evcil hayvan ve randevu uygunluk iş kurallarını yöneten ortak servisleri kaydeder.
 builder.Services.AddScoped<IKlinikYonetimServisi, KlinikYonetimServisi>();
 builder.Services.AddScoped<IHizmetYonetimServisi, HizmetYonetimServisi>();
 builder.Services.AddScoped<IVeterinerYonetimServisi, VeterinerYonetimServisi>();
 builder.Services.AddScoped<IEvcilHayvanServisi, EvcilHayvanServisi>();
+builder.Services.AddScoped<IRandevuUygunlukServisi, RandevuUygunlukServisi>();
 
 // Uygulama açılışında üç rolü çoğaltmadan oluşturan ve yalnız yerel geliştirme ortamında
 // tanımlıysa demo yönetici hesabını ilk kez ekleyen barındırılan hizmeti kaydeder.

@@ -71,6 +71,7 @@ builder.Services.AddScoped<IHizmetYonetimServisi, HizmetYonetimServisi>();
 builder.Services.AddScoped<IVeterinerYonetimServisi, VeterinerYonetimServisi>();
 builder.Services.AddScoped<IEvcilHayvanServisi, EvcilHayvanServisi>();
 builder.Services.AddScoped<IRandevuUygunlukServisi, RandevuUygunlukServisi>();
+builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 
 // Uygulama açılışında üç rolü çoğaltmadan oluşturan ve yalnız yerel geliştirme ortamında
 // tanımlıysa demo yönetici hesabını ilk kez ekleyen barındırılan hizmeti kaydeder.

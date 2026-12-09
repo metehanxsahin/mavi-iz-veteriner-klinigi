@@ -1,0 +1,36 @@
+@model RandevuFormViewModel
+@{
+    ViewData["Title"] = "Yeni Randevu Al";
+}
+
+@* Yeni Randevu Oluşturma Ekranı *@
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1 class="h4 fw-bold mb-0">Yeni Randevu Al</h1>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Randevularim" asp-action="Index">Listeye Dön</a>
+                </div>
+
+                @*
+                    Form gönderimleri ValidateAntiForgeryToken ile korunur; süre ve ücret alanları formda
+                    kullanıcıdan alınmaz, sunucuda seçilen hizmetten güvenli biçimde hesaplanır.
+                *@
+                <form asp-controller="Randevularim"
+                      asp-action="Olustur"
+                      method="post"
+                      data-randevu-formu="true"
+                      data-uygunluk-url="@Url.Action("UygunSaatler", "Randevularim")"
+                      novalidate>
+                    <partial name="_RandevuFormAlanlari" model="Model" />
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Randevuyu Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

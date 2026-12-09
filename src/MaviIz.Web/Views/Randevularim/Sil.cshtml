@@ -1,0 +1,57 @@
+@model RandevuDetayBilgisi
+@{
+    ViewData["Title"] = "Randevu Sil";
+}
+
+@* Bekleyen Randevu Silme Onayı Ekranı *@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold text-danger mb-2">Randevuyu Sil</h1>
+                <p class="small text-secondary mb-3">
+                    Aşağıdaki randevuyu iptal edip silmek üzeresiniz. Silinen randevunun saat aralığı yeniden açılır.
+                </p>
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                @if (Model.Durum != RandevuDurumu.Bekliyor)
+                {
+                    <div class="alert alert-warning small" role="alert">
+                        Bu randevunun durumu <strong>@RandevuDurumuYardimcisi.TurkceEtiket(Model.Durum)</strong> olduğundan üye tarafından silinemez.
+                    </div>
+                }
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-secondary">Evcil Hayvan</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.EvcilHayvanAdi</dd>
+
+                    <dt class="col-sm-4 text-secondary">Hizmet</dt>
+                    <dd class="col-sm-8">@Model.HizmetAdi (@Model.GecerliSureDakika dakika)</dd>
+
+                    <dt class="col-sm-4 text-secondary">Veteriner Hekim</dt>
+                    <dd class="col-sm-8">@Model.VeterinerAdSoyad</dd>
+
+                    <dt class="col-sm-4 text-secondary">Tarih / Saat</dt>
+                    <dd class="col-sm-8">
+                        @Model.KlinikYerelTarihi.ToString("dd.MM.yyyy") ·
+                        @Model.BaslangicSaati.ToString("HH:mm")–@Model.BitisSaati.ToString("HH:mm")
+                    </dd>
+
+                    <dt class="col-sm-4 text-secondary">Ücret</dt>
+                    <dd class="col-sm-8">@ParaBirimiDonusturucu.KurustanTlMetnine(Model.GecerliUcretKurus)</dd>
+                </dl>
+
+                @*
+                    Razor onay formu ValidateAntiForgeryToken ile sunucuya gönderilir;
+                    RandevularimController.SilOnay -> RandevuServisi.BekleyenRandevuyuSilAsync
+                    oturum sahibini ve Bekliyor durumunu son kez doğrular.
+                *@
+                <form asp-controller="Randevularim" asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger btn-sm fw-semibold">Silmeyi Onayla</button>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Randevularim" asp-action="Index">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

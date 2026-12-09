@@ -1,0 +1,98 @@
+@model IReadOnlyList<RandevuOzetBilgisi>
+@{
+    ViewData["Title"] = "Randevularım";
+}
+
+@* Üye Randevu Listesi Ekranı *@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Randevularım</h1>
+        <p class="text-secondary small mb-0">
+            Evcil hayvanlarınız için oluşturduğunuz tüm randevular, hizmet ücretleri ve güncel onay durumları.
+        </p>
+    </div>
+    <div>
+        <a class="btn btn-primary btn-sm fw-semibold" asp-controller="Randevularim" asp-action="Olustur">Yeni Randevu Al</a>
+    </div>
+</div>
+
+@if (TempData["BasariMesaji"] is string basariMesaji)
+{
+    <div class="alert alert-success py-2 small shadow-sm" role="alert">@basariMesaji</div>
+}
+
+@if (TempData["HataMesaji"] is string hataMesaji)
+{
+    <div class="alert alert-danger py-2 small shadow-sm" role="alert">@hataMesaji</div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="text-secondary mb-3">Henüz oluşturulmuş bir randevunuz bulunmuyor.</p>
+            <a class="btn btn-primary btn-sm" asp-controller="Randevularim" asp-action="Olustur">İlk Randevumu Oluştur</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Evcil Hayvan</th>
+                        <th>Hizmet</th>
+                        <th>Veteriner Hekim</th>
+                        <th>Tarih / Saat</th>
+                        <th>Ücret</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var randevu in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@randevu.EvcilHayvanAdi</div>
+                            </td>
+                            <td>
+                                <div>@randevu.HizmetAdi</div>
+                                <div class="small text-secondary">@randevu.GecerliSureDakika dakika</div>
+                            </td>
+                            <td>
+                                <div>@randevu.VeterinerAdSoyad</div>
+                                @if (!string.IsNullOrWhiteSpace(randevu.VeterinerUnvan))
+                                {
+                                    <div class="small text-secondary">@randevu.VeterinerUnvan</div>
+                                }
+                            </td>
+                            <td>
+                                <div>@randevu.KlinikYerelTarihi.ToString("dd.MM.yyyy")</div>
+                                <div class="small text-secondary">
+                                    @randevu.BaslangicSaati.ToString("HH:mm")–@randevu.BitisSaati.ToString("HH:mm")
+                                </div>
+                            </td>
+                            <td class="fw-medium">@ParaBirimiDonusturucu.KurustanTlMetnine(randevu.GecerliUcretKurus)</td>
+                            <td>
+                                <span class="badge @RandevuDurumuYardimcisi.RozetSinifi(randevu.Durum)">
+                                    @RandevuDurumuYardimcisi.TurkceEtiket(randevu.Durum)
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-outline-secondary btn-sm" asp-controller="Randevularim" asp-action="Detay" asp-route-id="@randevu.Id">Detay</a>
+                                @if (randevu.Durum == RandevuDurumu.Bekliyor)
+                                {
+                                    <a class="btn btn-outline-primary btn-sm" asp-controller="Randevularim" asp-action="Duzenle" asp-route-id="@randevu.Id">Düzenle</a>
+                                    <a class="btn btn-outline-danger btn-sm" asp-controller="Randevularim" asp-action="Sil" asp-route-id="@randevu.Id">Sil</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

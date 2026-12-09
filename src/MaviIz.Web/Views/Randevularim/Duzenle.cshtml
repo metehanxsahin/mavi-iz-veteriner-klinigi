@@ -1,0 +1,34 @@
+@model RandevuFormViewModel
+@{
+    ViewData["Title"] = "Randevu Düzenle";
+}
+
+@* Bekleyen Randevuyu Düzenleme Ekranı *@
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1 class="h4 fw-bold mb-0">Bekleyen Randevuyu Düzenle</h1>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Randevularim" asp-action="Detay" asp-route-id="@Model.Id">Detaya Dön</a>
+                </div>
+
+                <form asp-controller="Randevularim"
+                      asp-action="Duzenle"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      data-randevu-formu="true"
+                      data-haric-randevu-id="@Model.Id"
+                      data-uygunluk-url="@Url.Action("UygunSaatler", "Randevularim")"
+                      novalidate>
+                    <partial name="_RandevuFormAlanlari" model="Model" />
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Değişiklikleri Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

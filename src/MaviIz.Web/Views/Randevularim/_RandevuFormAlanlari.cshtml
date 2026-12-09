@@ -1,0 +1,178 @@
+@model RandevuFormViewModel
+@{
+    var seciliHekim = Model.Uygunluk?.Hekimler
+        .FirstOrDefault(h => h.VeterinerId == Model.VeterinerId)
+        ?? Model.Uygunluk?.Hekimler.FirstOrDefault(h => h.UygunSaatler.Count > 0)
+        ?? Model.Uygunluk?.Hekimler.FirstOrDefault();
+
+    var seciliHekimSaatleri = seciliHekim?.UygunSaatler ?? [];
+    var saatYenileAction = Model.Id.HasValue ? "Duzenle" : "Olustur";
+}
+
+@*
+    Randevu Ortak Form Alanları:
+    - Kullanıcıdan alınan alanlar: EvcilHayvanId, HizmetId, KlinikYerelTarihi, VeterinerId ve BaslangicSaati.
+    - Sunucuda hesaplanan alanlar: Seçilen hizmetin süresi (GecerliSureDakika), randevu bitiş saati
+      (BitisUtc), tam sayı kuruş cinsinden ücret (GecerliUcretKurus) ve başlangıç durumu (Bekliyor)
+      kullanıcı tarayıcısından kesinlikle alınmaz; RandevuUygunlukServisi ve RandevuServisi üzerinde hesaplanır.
+*@
+@if (!string.IsNullOrWhiteSpace(Model.DolulukUyarisi))
+{
+    <div class="alert alert-warning small shadow-sm" role="alert">
+        <strong>Seçili Saat Doldu:</strong> @Model.DolulukUyarisi
+        <div class="mt-1">Seçiminiz korundu; aşağıdan kalan uygun saatlerden birini seçerek devam edebilirsiniz.</div>
+    </div>
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+@if (!string.IsNullOrWhiteSpace(Model.SeciliHizmetOzeti))
+{
+    <div id="seciliHizmetOzetiKutusu" class="alert alert-info py-2 small mb-3" role="status">
+        <strong>Seçili Hizmet:</strong> @Model.SeciliHizmetOzeti
+    </div>
+}
+else
+{
+    <div id="seciliHizmetOzetiKutusu" class="alert alert-info py-2 small mb-3 d-none" role="status"></div>
+}
+
+@if (Model.UyeHayvanlari.Count == 0)
+{
+    <div class="alert alert-warning small" role="alert">
+        Randevu oluşturmadan önce <a asp-controller="Hayvanlarim" asp-action="Olustur">Hayvanlarım</a> bölümünden en az bir evcil hayvan eklemelisiniz.
+    </div>
+}
+
+<div class="mb-3">
+    <label asp-for="EvcilHayvanId" class="form-label fw-semibold"></label>
+    <select asp-for="EvcilHayvanId" class="form-select">
+        <option value="">-- Evcil hayvan seçin --</option>
+        @foreach (var hayvan in Model.UyeHayvanlari)
+        {
+            <option value="@hayvan.Id">@hayvan.Ad (@hayvan.Tur · @hayvan.Irk)</option>
+        }
+    </select>
+    <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-7">
+        <label asp-for="HizmetId" class="form-label fw-semibold"></label>
+        <select asp-for="HizmetId" class="form-select">
+            <option value="">-- Hizmet seçin --</option>
+            @foreach (var hizmet in Model.AktifHizmetler)
+            {
+                <option value="@hizmet.Id">
+                    @hizmet.Ad (@hizmet.SureDakika dk · @ParaBirimiDonusturucu.KurustanTlMetnine(hizmet.UcretKurus))
+                </option>
+            }
+        </select>
+        <span asp-validation-for="HizmetId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-5">
+        <label asp-for="KlinikYerelTarihi" class="form-label fw-semibold"></label>
+        <input asp-for="KlinikYerelTarihi"
+               type="date"
+               asp-format="{0:yyyy-MM-dd}"
+               min="@Model.BugunKlinikTarihiIso"
+               class="form-control" />
+        <span asp-validation-for="KlinikYerelTarihi" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="d-flex justify-content-end mb-3">
+    <button type="submit"
+            formmethod="get"
+            formaction="@Url.Action(saatYenileAction, "Randevularim", Model.Id.HasValue ? new { id = Model.Id.Value } : null)"
+            formnovalidate
+            class="btn btn-outline-secondary btn-sm">
+        Uygun Saatleri Yenile
+    </button>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="VeterinerId" class="form-label fw-semibold"></label>
+        <select asp-for="VeterinerId" class="form-select">
+            <option value="">-- Uygun hekim seçin --</option>
+            @if (Model.Uygunluk is not null)
+            {
+                foreach (var hekim in Model.Uygunluk.Hekimler)
+                {
+                    var unvanEk = string.IsNullOrWhiteSpace(hekim.Unvan) ? string.Empty : $" ({hekim.Unvan})";
+                    <option value="@hekim.VeterinerId">@hekim.AdSoyad@unvanEk</option>
+                }
+            }
+        </select>
+        <span asp-validation-for="VeterinerId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="BaslangicSaati" class="form-label fw-semibold"></label>
+        <select asp-for="BaslangicSaati" class="form-select">
+            <option value="">-- Saat seçin --</option>
+            @foreach (var saat in seciliHekimSaatleri)
+            {
+                var deger = saat.BaslangicSaati.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+                var etiket = $"{deger}–{saat.BitisSaati.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}";
+                <option value="@deger">@etiket</option>
+            }
+        </select>
+        <span asp-validation-for="BaslangicSaati" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="card bg-light border-0 mb-4">
+    <div class="card-body py-3 px-3">
+        <h2 class="h6 fw-bold mb-2">Kalan Uygun Saatler</h2>
+        <div id="uygunSaatlerPaneli">
+            @if (Model.Uygunluk is null || Model.Uygunluk.Hekimler.Count == 0)
+            {
+                <p class="small text-secondary mb-0">Seçilen hizmeti verebilen uygun hekim bulunamadı.</p>
+            }
+            else if (Model.Uygunluk.Hekimler.All(h => h.UygunSaatler.Count == 0))
+            {
+                <p class="small text-secondary mb-0">
+                    @Model.Uygunluk.KlinikYerelTarihi.ToString("dd.MM.yyyy") tarihinde uygun randevu saati kalmadı; lütfen başka bir tarih seçin.
+                </p>
+            }
+            else
+            {
+                foreach (var hekim in Model.Uygunluk.Hekimler)
+                {
+                    <div class="mb-2">
+                        <div class="small fw-semibold mb-1">
+                            @hekim.AdSoyad
+                            @if (!string.IsNullOrWhiteSpace(hekim.Unvan))
+                            {
+                                <span class="text-secondary fw-normal">(@hekim.Unvan)</span>
+                            }
+                        </div>
+                        @if (hekim.UygunSaatler.Count == 0)
+                        {
+                            <span class="small text-muted">Bu gün için uygun saati yok.</span>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var saat in hekim.UygunSaatler)
+                                {
+                                    var baslangicStr = saat.BaslangicSaati.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+                                    var bitisStr = saat.BitisSaati.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+                                    var seciliMi = Model.VeterinerId == hekim.VeterinerId && Model.BaslangicSaati == baslangicStr;
+                                    <button type="button"
+                                            class="btn btn-sm @(seciliMi ? "btn-primary" : "btn-outline-primary")"
+                                            data-randevu-slot="true"
+                                            data-vet-id="@hekim.VeterinerId"
+                                            data-saat="@baslangicStr">
+                                        @baslangicStr–@bitisStr
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

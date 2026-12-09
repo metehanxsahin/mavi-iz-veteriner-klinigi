@@ -1,0 +1,88 @@
+@model RandevuDetayBilgisi
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id} - Detay";
+}
+
+@* Randevu Detay Ekranı: Hayvan, hekim, hizmet, tarih/saat, süre, TL ücret ve durumu gösterir. *@
+<div class="row justify-content-center">
+    <div class="col-md-9 col-lg-7">
+        @if (TempData["BasariMesaji"] is string basariMesaji)
+        {
+            <div class="alert alert-success py-2 small shadow-sm" role="alert">@basariMesaji</div>
+        }
+
+        @if (TempData["HataMesaji"] is string hataMesaji)
+        {
+            <div class="alert alert-danger py-2 small shadow-sm" role="alert">@hataMesaji</div>
+        }
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h1 class="h4 fw-bold mb-1">Randevu Ayrıntısı</h1>
+                        <span class="badge @RandevuDurumuYardimcisi.RozetSinifi(Model.Durum)">
+                            @RandevuDurumuYardimcisi.TurkceEtiket(Model.Durum)
+                        </span>
+                    </div>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Randevularim" asp-action="Index">Listeye Dön</a>
+                </div>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-secondary">Evcil Hayvan</dt>
+                    <dd class="col-sm-8 fw-semibold">
+                        @Model.EvcilHayvanAdi
+                        <span class="fw-normal text-secondary">(@Model.EvcilHayvanTur · @Model.EvcilHayvanIrk)</span>
+                    </dd>
+
+                    <dt class="col-sm-4 text-secondary">Hizmet</dt>
+                    <dd class="col-sm-8">@Model.HizmetAdi</dd>
+
+                    <dt class="col-sm-4 text-secondary">Veteriner Hekim</dt>
+                    <dd class="col-sm-8">
+                        @Model.VeterinerAdSoyad
+                        @if (!string.IsNullOrWhiteSpace(Model.VeterinerUnvan))
+                        {
+                            <span class="text-secondary">(@Model.VeterinerUnvan)</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-4 text-secondary">Tarih / Saat</dt>
+                    <dd class="col-sm-8">
+                        @Model.KlinikYerelTarihi.ToString("dd.MM.yyyy") ·
+                        @Model.BaslangicSaati.ToString("HH:mm")–@Model.BitisSaati.ToString("HH:mm")
+                    </dd>
+
+                    <dt class="col-sm-4 text-secondary">Süre</dt>
+                    <dd class="col-sm-8">@Model.GecerliSureDakika dakika</dd>
+
+                    <dt class="col-sm-4 text-secondary">Ücret</dt>
+                    <dd class="col-sm-8 fw-medium">@ParaBirimiDonusturucu.KurustanTlMetnine(Model.GecerliUcretKurus)</dd>
+
+                    <dt class="col-sm-4 text-secondary">Durum</dt>
+                    <dd class="col-sm-8">@RandevuDurumuYardimcisi.TurkceEtiket(Model.Durum)</dd>
+                </dl>
+
+                @if (!string.IsNullOrWhiteSpace(Model.MuayeneNotuIcerik))
+                {
+                    <div class="alert alert-light border small mb-4">
+                        <div class="fw-semibold mb-1">Muayene Notu</div>
+                        <div>@Model.MuayeneNotuIcerik</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.TedaviOnerisi))
+                        {
+                            <div class="mt-2"><strong>Tedavi Önerisi:</strong> @Model.TedaviOnerisi</div>
+                        }
+                    </div>
+                }
+
+                @if (Model.Durum == RandevuDurumu.Bekliyor)
+                {
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-outline-primary btn-sm" asp-controller="Randevularim" asp-action="Duzenle" asp-route-id="@Model.Id">Düzenle</a>
+                        <a class="btn btn-outline-danger btn-sm" asp-controller="Randevularim" asp-action="Sil" asp-route-id="@Model.Id">Sil</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

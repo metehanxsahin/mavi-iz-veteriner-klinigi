@@ -1,0 +1,134 @@
+@model IReadOnlyList<YonetimRandevuOzetBilgisi>
+@{
+    ViewData["Title"] = "Veteriner Randevu Paneli";
+    var seciliDurum = ViewData["SeciliDurum"] as RandevuDurumu?;
+}
+
+@*
+    Veteriner Hekim Randevu Paneli:
+    Yalnızca oturumdaki veteriner hekime (KullaniciId -> Veteriner.Id) atanmış randevuları
+    listeler; başka hekimlerin randevuları sorguya hiç girmez.
+*@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Veteriner Randevu Paneli</h1>
+        <p class="text-secondary small mb-0">
+            Yalnızca size atanmış randevuları görüntüleyin; bekleyenleri onaylayın/reddedin, onaylı muayeneleri tamamlayıp not yazın.
+        </p>
+    </div>
+    <span class="badge text-bg-info text-dark px-3 py-2 align-self-start align-self-md-center">Rol: Veteriner</span>
+</div>
+
+@if (TempData["BasariMesaji"] is string basariMesaji)
+{
+    <div class="alert alert-success py-2 small shadow-sm" role="alert">@basariMesaji</div>
+}
+
+@if (TempData["HataMesaji"] is string hataMesaji)
+{
+    <div class="alert alert-danger py-2 small shadow-sm" role="alert">@hataMesaji</div>
+}
+
+<div class="btn-group btn-group-sm mb-3" role="group" aria-label="Randevu durum filtresi">
+    <a class="btn @(seciliDurum is null ? "btn-primary" : "btn-outline-secondary")"
+       asp-controller="Veteriner" asp-action="Index">Tümü</a>
+    @foreach (var durum in Enum.GetValues<RandevuDurumu>())
+    {
+        <a class="btn @(seciliDurum == durum ? "btn-primary" : "btn-outline-secondary")"
+           asp-controller="Veteriner" asp-action="Index" asp-route-durum="@durum">
+            @RandevuDurumuYardimcisi.TurkceEtiket(durum)
+        </a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="text-secondary mb-0">Seçili filtreye uygun atanmış randevu bulunmuyor.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hasta / Sahip</th>
+                        <th>Hizmet</th>
+                        <th>Tarih / Saat</th>
+                        <th>Durum</th>
+                        <th>Muayene Notu</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var randevu in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@randevu.EvcilHayvanAdi</div>
+                                <div class="small text-secondary">@randevu.SahipAdSoyad</div>
+                            </td>
+                            <td>
+                                <div>@randevu.HizmetAdi</div>
+                                <div class="small text-secondary">@randevu.GecerliSureDakika dk</div>
+                            </td>
+                            <td>
+                                <div>@randevu.KlinikYerelTarihi.ToString("dd.MM.yyyy")</div>
+                                <div class="small text-secondary">@randevu.BaslangicSaati.ToString("HH:mm")–@randevu.BitisSaati.ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                <span class="badge @RandevuDurumuYardimcisi.RozetSinifi(randevu.Durum)">
+                                    @RandevuDurumuYardimcisi.TurkceEtiket(randevu.Durum)
+                                </span>
+                            </td>
+                            <td>
+                                @if (randevu.MuayeneNotuVarMi)
+                                {
+                                    <span class="badge text-bg-light text-success border border-success">Yazıldı</span>
+                                }
+                                else if (randevu.Durum == RandevuDurumu.Tamamlandi)
+                                {
+                                    <span class="badge text-bg-light text-warning border border-warning">Not Bekliyor</span>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="d-inline-flex gap-1">
+                                    <a class="btn btn-outline-secondary btn-sm"
+                                       asp-controller="Veteriner"
+                                       asp-action="RandevuDetay"
+                                       asp-route-id="@randevu.Id">Detay</a>
+                                    @if (randevu.Durum == RandevuDurumu.Bekliyor)
+                                    {
+                                        <form asp-controller="Veteriner" asp-action="Onayla" asp-route-id="@randevu.Id" method="post" class="d-inline">
+                                            <input type="hidden" name="donus" value="liste" />
+                                            <button type="submit" class="btn btn-success btn-sm">Onayla</button>
+                                        </form>
+                                        <form asp-controller="Veteriner" asp-action="Reddet" asp-route-id="@randevu.Id" method="post" class="d-inline">
+                                            <input type="hidden" name="donus" value="liste" />
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Reddet</button>
+                                        </form>
+                                    }
+                                    else if (randevu.Durum == RandevuDurumu.Onaylandi)
+                                    {
+                                        <form asp-controller="Veteriner" asp-action="Tamamla" asp-route-id="@randevu.Id" method="post" class="d-inline">
+                                            <input type="hidden" name="donus" value="liste" />
+                                            <button type="submit" class="btn btn-primary btn-sm">Tamamla</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

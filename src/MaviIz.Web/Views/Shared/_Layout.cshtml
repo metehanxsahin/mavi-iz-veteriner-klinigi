@@ -47,6 +47,12 @@
                                 <a class="nav-link" asp-area="" asp-controller="Randevularim" asp-action="Index">Randevularım</a>
                             </li>
                         }
+                        @if (User.IsInRole(Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Veteriner" asp-action="Index">Veteriner Paneli</a>
+                            </li>
+                        }
                         @if (User.IsInRole(Roller.Admin))
                         {
                             <li class="nav-item">
@@ -60,6 +66,9 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="AdminVeterinerler" asp-action="Index">Veterinerler</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="AdminRandevular" asp-action="Index">Randevular</a>
                             </li>
                         }
                     </ul>

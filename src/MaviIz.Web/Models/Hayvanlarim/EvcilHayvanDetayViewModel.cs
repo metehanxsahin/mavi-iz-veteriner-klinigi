@@ -1,4 +1,5 @@
 using MaviIz.Web.Data.Entities;
+using MaviIz.Web.Services;
 
 namespace MaviIz.Web.Models.Hayvanlarim;
 
@@ -18,6 +19,9 @@ public class EvcilHayvanDetayViewModel
 
     /// <summary>Hayvana bağlı toplam aşı kaydı sayısı.</summary>
     public int IliskiliAsiSayisi { get; init; }
+
+    /// <summary>Hayvana ait randevu ve varsa muayene notu geçmişi satırları.</summary>
+    public IReadOnlyList<HayvanMuayeneGecmisiSatiri> MuayeneGecmisi { get; init; } = [];
 
     /// <summary>Hayvanın randevu veya aşı geçmişi varsa <c>true</c> döner.</summary>
     public bool KlinikGecmisiVarMi => IliskiliRandevuSayisi > 0 || IliskiliAsiSayisi > 0;

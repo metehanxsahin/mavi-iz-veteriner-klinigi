@@ -46,5 +46,59 @@
                 </div>
             </div>
         </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold mb-0">Randevu ve Muayene Geçmişi</h2>
+                    <a class="btn btn-primary btn-sm" asp-controller="Randevularim" asp-action="Olustur" asp-route-evcilHayvanId="@Model.Hayvan.Id">
+                        Yeni Randevu Al
+                    </a>
+                </div>
+
+                @if (Model.MuayeneGecmisi.Count == 0)
+                {
+                    <p class="small text-secondary mb-0">Bu evcil hayvan için henüz randevu veya muayene kaydı bulunmuyor.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var satir in Model.MuayeneGecmisi)
+                        {
+                            <div class="border rounded-3 p-3 bg-light">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <div>
+                                        <span class="fw-semibold">@satir.HizmetAdi</span>
+                                        <span class="small text-secondary ms-2">
+                                            @satir.KlinikYerelTarihi.ToString("dd.MM.yyyy") · @satir.BaslangicSaati.ToString("HH:mm")–@satir.BitisSaati.ToString("HH:mm")
+                                        </span>
+                                    </div>
+                                    <span class="badge @RandevuDurumuYardimcisi.RozetSinifi(satir.Durum)">
+                                        @RandevuDurumuYardimcisi.TurkceEtiket(satir.Durum)
+                                    </span>
+                                </div>
+                                <div class="small text-secondary mb-2">
+                                    Hekim: <strong>@satir.VeterinerAdSoyad</strong>
+                                    · @satir.GecerliSureDakika dk · @ParaBirimiDonusturucu.KurustanTlMetnine(satir.GecerliUcretKurus)
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(satir.MuayeneNotuIcerik))
+                                {
+                                    <div class="bg-white border rounded-2 p-2 small">
+                                        <div class="fw-semibold text-primary mb-1">Muayene Notu</div>
+                                        <div>@satir.MuayeneNotuIcerik</div>
+                                        @if (!string.IsNullOrWhiteSpace(satir.TedaviOnerisi))
+                                        {
+                                            <div class="mt-1 text-secondary">
+                                                <strong>Tedavi Önerisi:</strong> @satir.TedaviOnerisi
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
     </div>
 </div>

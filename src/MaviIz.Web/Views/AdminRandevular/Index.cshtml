@@ -1,0 +1,112 @@
+@model IReadOnlyList<YonetimRandevuOzetBilgisi>
+@{
+    ViewData["Title"] = "Randevu Onay ve Yönetimi";
+    var seciliDurum = ViewData["SeciliDurum"] as RandevuDurumu?;
+}
+
+@* Admin Klinik Randevuları Ekranı: Bekliyor durumundaki kayıtları onaylama veya reddetme. *@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Randevu Onay ve Yönetimi</h1>
+        <p class="text-secondary small mb-0">
+            Klinikteki tüm randevuları görüntüleyin; bekleyen randevuları onaylayın veya reddedin.
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm align-self-start align-self-md-center" asp-controller="Admin" asp-action="Index">
+        Yönetim Paneline Dön
+    </a>
+</div>
+
+@if (TempData["BasariMesaji"] is string basariMesaji)
+{
+    <div class="alert alert-success py-2 small shadow-sm" role="alert">@basariMesaji</div>
+}
+
+@if (TempData["HataMesaji"] is string hataMesaji)
+{
+    <div class="alert alert-danger py-2 small shadow-sm" role="alert">@hataMesaji</div>
+}
+
+<div class="btn-group btn-group-sm mb-3" role="group" aria-label="Durum filtresi">
+    <a class="btn @(seciliDurum is null ? "btn-primary" : "btn-outline-secondary")"
+       asp-controller="AdminRandevular" asp-action="Index">Tümü</a>
+    @foreach (var durum in Enum.GetValues<RandevuDurumu>())
+    {
+        <a class="btn @(seciliDurum == durum ? "btn-primary" : "btn-outline-secondary")"
+           asp-controller="AdminRandevular" asp-action="Index" asp-route-durum="@durum">
+            @RandevuDurumuYardimcisi.TurkceEtiket(durum)
+        </a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <p class="text-secondary mb-0">Kayıtlı randevu bulunmuyor.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hasta / Sahip</th>
+                        <th>Hizmet</th>
+                        <th>Veteriner</th>
+                        <th>Tarih / Saat</th>
+                        <th>Ücret</th>
+                        <th>Durum</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var randevu in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@randevu.EvcilHayvanAdi</div>
+                                <div class="small text-secondary">@randevu.SahipAdSoyad</div>
+                            </td>
+                            <td>
+                                <div>@randevu.HizmetAdi</div>
+                                <div class="small text-secondary">@randevu.GecerliSureDakika dk</div>
+                            </td>
+                            <td>@randevu.VeterinerAdSoyad</td>
+                            <td>
+                                <div>@randevu.KlinikYerelTarihi.ToString("dd.MM.yyyy")</div>
+                                <div class="small text-secondary">@randevu.BaslangicSaati.ToString("HH:mm")–@randevu.BitisSaati.ToString("HH:mm")</div>
+                            </td>
+                            <td class="fw-medium">@ParaBirimiDonusturucu.KurustanTlMetnine(randevu.GecerliUcretKurus)</td>
+                            <td>
+                                <span class="badge @RandevuDurumuYardimcisi.RozetSinifi(randevu.Durum)">
+                                    @RandevuDurumuYardimcisi.TurkceEtiket(randevu.Durum)
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (randevu.Durum == RandevuDurumu.Bekliyor)
+                                {
+                                    <div class="d-inline-flex gap-1">
+                                        <form asp-controller="AdminRandevular" asp-action="Onayla" asp-route-id="@randevu.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-success btn-sm">Onayla</button>
+                                        </form>
+                                        <form asp-controller="AdminRandevular" asp-action="Reddet" asp-route-id="@randevu.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">Reddet</button>
+                                        </form>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -17,16 +17,19 @@ public class HayvanlarimController : Controller
 {
     private readonly IEvcilHayvanServisi _hayvanServisi;
     private readonly IKlinikSaatServisi _saatServisi;
+    private readonly IRandevuServisi _randevuServisi;
 
     /// <summary>
-    /// Evcil hayvan servisini ve klinik yerel saat servisini bağımlılık enjeksiyonuyla alır.
+    /// Evcil hayvan, klinik saat ve ortak randevu geçmişi servislerini bağımlılık enjeksiyonuyla alır.
     /// </summary>
     public HayvanlarimController(
         IEvcilHayvanServisi hayvanServisi,
-        IKlinikSaatServisi saatServisi)
+        IKlinikSaatServisi saatServisi,
+        IRandevuServisi randevuServisi)
     {
         _hayvanServisi = hayvanServisi;
         _saatServisi = saatServisi;
+        _randevuServisi = randevuServisi;
     }
 
     /// <summary>
@@ -56,7 +59,10 @@ public class HayvanlarimController : Controller
             return sonuc.Durum == IslemDurumu.Yetkisiz ? Forbid() : NotFound();
         }
 
-        return View(DetayViewModelOlustur(sonuc.Veri!));
+        var gecmisSonucu = await _randevuServisi.UyeninHayvanRandevuGecmisiniGetirAsync(id, iptal);
+        var muayeneGecmisi = gecmisSonucu.BasariliMi ? gecmisSonucu.Veri! : [];
+
+        return View(DetayViewModelOlustur(sonuc.Veri!, muayeneGecmisi));
     }
 
     /// <summary>
@@ -195,7 +201,10 @@ public class HayvanlarimController : Controller
             return sonuc.Durum == IslemDurumu.Yetkisiz ? Forbid() : NotFound();
         }
 
-        return View(DetayViewModelOlustur(sonuc.Veri!));
+        var gecmisSonucu = await _randevuServisi.UyeninHayvanRandevuGecmisiniGetirAsync(id, iptal);
+        var muayeneGecmisi = gecmisSonucu.BasariliMi ? gecmisSonucu.Veri! : [];
+
+        return View(DetayViewModelOlustur(sonuc.Veri!, muayeneGecmisi));
     }
 
     /// <summary>
@@ -239,11 +248,14 @@ public class HayvanlarimController : Controller
         ViewData["BugunKlinikTarihiIso"] = _saatServisi.BugunKlinikTarihi.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
-    private static EvcilHayvanDetayViewModel DetayViewModelOlustur(EvcilHayvanDetayBilgisi detay) => new()
+    private static EvcilHayvanDetayViewModel DetayViewModelOlustur(
+        EvcilHayvanDetayBilgisi detay,
+        IReadOnlyList<HayvanMuayeneGecmisiSatiri>? muayeneGecmisi = null) => new()
     {
         Hayvan = detay.Hayvan,
         KiloMetni = EvcilHayvanServisi.KiloMetnineCevir(detay.Hayvan.KiloKg),
         IliskiliRandevuSayisi = detay.IliskiliRandevuSayisi,
-        IliskiliAsiSayisi = detay.IliskiliAsiSayisi
+        IliskiliAsiSayisi = detay.IliskiliAsiSayisi,
+        MuayeneGecmisi = muayeneGecmisi ?? []
     };
 }

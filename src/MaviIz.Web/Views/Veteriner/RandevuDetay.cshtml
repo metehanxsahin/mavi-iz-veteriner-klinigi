@@ -1,0 +1,131 @@
+@model VeterinerRandevuDetayViewModel
+@{
+    ViewData["Title"] = $"Hekim Muayene Ekranı - #{Model.Randevu.Id}";
+    var r = Model.Randevu;
+}
+
+@*
+    Veteriner Randevu ve Muayene Notu Detay Ekranı:
+    Yalnızca randevuya atanmış veteriner hekime açılır.
+    - Bekliyor    -> Onayla veya Reddet
+    - Onaylandı   -> Muayeneyi Tamamla
+    - Tamamlandı  -> Muayene Notu Ekle / Düzenle
+*@
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        @if (TempData["BasariMesaji"] is string basariMesaji)
+        {
+            <div class="alert alert-success py-2 small shadow-sm" role="alert">@basariMesaji</div>
+        }
+
+        @if (TempData["HataMesaji"] is string hataMesaji)
+        {
+            <div class="alert alert-danger py-2 small shadow-sm" role="alert">@hataMesaji</div>
+        }
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h1 class="h4 fw-bold mb-1">Randevu #@r.Id · @r.EvcilHayvanAdi</h1>
+                        <span class="badge @RandevuDurumuYardimcisi.RozetSinifi(r.Durum)">
+                            @RandevuDurumuYardimcisi.TurkceEtiket(r.Durum)
+                        </span>
+                    </div>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Veteriner" asp-action="Index">Panele Dön</a>
+                </div>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-secondary">Hasta Bilgisi</dt>
+                    <dd class="col-sm-8 fw-semibold">@r.EvcilHayvanAdi (@r.EvcilHayvanTur · @r.EvcilHayvanIrk)</dd>
+
+                    <dt class="col-sm-4 text-secondary">Hizmet ve Süre</dt>
+                    <dd class="col-sm-8">@r.HizmetAdi · @r.GecerliSureDakika dakika</dd>
+
+                    <dt class="col-sm-4 text-secondary">Tarih / Saat</dt>
+                    <dd class="col-sm-8">@r.KlinikYerelTarihi.ToString("dd.MM.yyyy") · @r.BaslangicSaati.ToString("HH:mm")–@r.BitisSaati.ToString("HH:mm")</dd>
+
+                    <dt class="col-sm-4 text-secondary">Hekim</dt>
+                    <dd class="col-sm-8">@r.VeterinerAdSoyad</dd>
+
+                    <dt class="col-sm-4 text-secondary">Ücret</dt>
+                    <dd class="col-sm-8">@ParaBirimiDonusturucu.KurustanTlMetnine(r.GecerliUcretKurus)</dd>
+                </dl>
+
+                @if (r.Durum == RandevuDurumu.Bekliyor)
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        <form asp-controller="Veteriner" asp-action="Onayla" asp-route-id="@r.Id" method="post">
+                            <button type="submit" class="btn btn-success btn-sm fw-semibold">Randevuyu Onayla</button>
+                        </form>
+                        <form asp-controller="Veteriner" asp-action="Reddet" asp-route-id="@r.Id" method="post">
+                            <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold">Randevuyu Reddet</button>
+                        </form>
+                    </div>
+                }
+                else if (r.Durum == RandevuDurumu.Onaylandi)
+                {
+                    <form asp-controller="Veteriner" asp-action="Tamamla" asp-route-id="@r.Id" method="post">
+                        <button type="submit" class="btn btn-primary btn-sm fw-semibold">Muayeneyi Tamamla</button>
+                    </form>
+                }
+                else if (r.Durum == RandevuDurumu.Reddedildi)
+                {
+                    <div class="alert alert-secondary small mb-0">
+                        Bu randevu reddedildiği için zaman dilimi serbest bırakılmıştır; ek işlem yapılamaz.
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (r.Durum == RandevuDurumu.Tamamlandi)
+        {
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 fw-bold mb-1">
+                        @(string.IsNullOrWhiteSpace(r.MuayeneNotuIcerik) ? "Muayene Notu Ekle" : "Muayene Notunu Düzenle")
+                    </h2>
+                    <p class="small text-secondary mb-3">
+                        Bu muayene notu doğrudan tamamlanan #@r.Id numaralı randevuya bağlanır ve hayvan sahibinin geçmiş ekranında görüntülenir.
+                    </p>
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                    <form asp-controller="Veteriner" asp-action="MuayeneNotuKaydet" asp-route-id="@r.Id" method="post" novalidate>
+                        <input type="hidden" name="RandevuId" value="@r.Id" />
+                        <div class="mb-3">
+                            <label for="Icerik" class="form-label fw-semibold">Muayene Notu</label>
+                            <textarea id="Icerik"
+                                      name="Icerik"
+                                      rows="4"
+                                      class="form-control"
+                                      required
+                                      minlength="3"
+                                      maxlength="2000"
+                                      placeholder="Fiziksel muayene bulguları, ateş/nabız gözlemleri...">@Model.MuayeneNotuFormu.Icerik</textarea>
+                            <span asp-validation-for="MuayeneNotuFormu.Icerik" class="text-danger small"></span>
+                            @Html.ValidationMessage("Icerik", new { @class = "text-danger small d-block" })
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="TedaviOnerisi" class="form-label fw-semibold">Tedavi Önerisi (İsteğe Bağlı)</label>
+                            <textarea id="TedaviOnerisi"
+                                      name="TedaviOnerisi"
+                                      rows="3"
+                                      class="form-control"
+                                      maxlength="1000"
+                                      placeholder="İlaç, beslenme veya sonraki kontrol önerisi...">@Model.MuayeneNotuFormu.TedaviOnerisi</textarea>
+                            @Html.ValidationMessage("TedaviOnerisi", new { @class = "text-danger small d-block" })
+                        </div>
+
+                        <button type="submit" class="btn btn-primary fw-semibold">Muayene Notunu Kaydet</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

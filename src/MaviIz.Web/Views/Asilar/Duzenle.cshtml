@@ -1,0 +1,27 @@
+@model AsiKaydiFormViewModel
+@{
+    ViewData["Title"] = "Aşı Kaydı Düzenle";
+}
+
+@* Aşı Kaydı Düzenleme Ekranı *@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1 class="h4 fw-bold mb-0">Aşı Kaydını Düzenle</h1>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Asilar" asp-action="Detay" asp-route-id="@Model.Id">Detaya Dön</a>
+                </div>
+
+                <form asp-controller="Asilar" asp-action="Duzenle" asp-route-id="@Model.Id" method="post" novalidate>
+                    <partial name="_AsiKaydiFormAlanlari" model="Model" />
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Değişiklikleri Kaydet</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

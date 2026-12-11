@@ -1,0 +1,41 @@
+@model AsiKaydiSatiri
+@{
+    ViewData["Title"] = "Aşı Kaydı Sil";
+}
+
+@* Aşı Kaydı Silme Onayı Ekranı *@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold text-danger mb-2">Aşı Kaydını Sil</h1>
+                <p class="small text-secondary mb-3">
+                    Aşağıdaki aşı kaydını silmek üzeresiniz. Bu işlem geri alınamaz.
+                </p>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-secondary">Evcil Hayvan</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.EvcilHayvanAdi</dd>
+
+                    <dt class="col-sm-4 text-secondary">Aşı Adı</dt>
+                    <dd class="col-sm-8">@Model.AsiAdi</dd>
+
+                    <dt class="col-sm-4 text-secondary">Uygulama Tarihi</dt>
+                    <dd class="col-sm-8">@Model.UygulamaTarihi.ToString("dd.MM.yyyy")</dd>
+
+                    <dt class="col-sm-4 text-secondary">Sonraki Doz</dt>
+                    <dd class="col-sm-8">
+                        @(Model.SonrakiDozTarihi.HasValue
+                            ? Model.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")
+                            : "Yok (tek doz)")
+                    </dd>
+                </dl>
+
+                <form asp-controller="Asilar" asp-action="Sil" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+                    <button type="submit" class="btn btn-danger btn-sm fw-semibold">Silmeyi Onayla</button>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Asilar" asp-action="Index">Vazgeç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

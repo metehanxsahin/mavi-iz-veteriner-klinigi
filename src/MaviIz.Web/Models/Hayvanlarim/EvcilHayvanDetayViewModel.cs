@@ -23,6 +23,9 @@ public class EvcilHayvanDetayViewModel
     /// <summary>Hayvana ait randevu ve varsa muayene notu geçmişi satırları.</summary>
     public IReadOnlyList<HayvanMuayeneGecmisiSatiri> MuayeneGecmisi { get; init; } = [];
 
+    /// <summary>Hayvana ait aşı geçmişi ve bugünden itibaren yaklaşan doz takvimi.</summary>
+    public HayvanAsiTakvimiSonucu? AsiTakvimi { get; init; }
+
     /// <summary>Hayvanın randevu veya aşı geçmişi varsa <c>true</c> döner.</summary>
     public bool KlinikGecmisiVarMi => IliskiliRandevuSayisi > 0 || IliskiliAsiSayisi > 0;
 }

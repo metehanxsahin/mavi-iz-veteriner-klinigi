@@ -52,6 +52,9 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="Veteriner" asp-action="Index">Veteriner Paneli</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Asilar" asp-action="Index">Aşı Kayıtları</a>
+                            </li>
                         }
                         @if (User.IsInRole(Roller.Admin))
                         {
@@ -69,6 +72,9 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="AdminRandevular" asp-action="Index">Randevular</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Asilar" asp-action="Index">Aşı Kayıtları</a>
                             </li>
                         }
                     </ul>

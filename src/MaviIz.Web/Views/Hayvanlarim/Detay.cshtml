@@ -100,5 +100,88 @@
                 }
             </div>
         </div>
+
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-3">Aşı Takvimi ve Geçmişi</h2>
+
+                @if (Model.AsiTakvimi is null)
+                {
+                    <p class="small text-secondary mb-0">Aşı bilgisi yüklenemedi.</p>
+                }
+                else
+                {
+                    <h3 class="h6 fw-bold text-primary mb-2">Yaklaşan Aşı Dozları (Bugün Dahil)</h3>
+                    @if (Model.AsiTakvimi.YaklasanDozlar.Count == 0)
+                    {
+                        <p class="small text-secondary mb-3">Planlanmış yaklaşan aşı dozu bulunmuyor.</p>
+                    }
+                    else
+                    {
+                        <div class="list-group mb-4">
+                            @foreach (var doz in Model.AsiTakvimi.YaklasanDozlar)
+                            {
+                                var bugunMu = doz.SonrakiDozTarihi == Model.AsiTakvimi.KlinikBugunu;
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-semibold">
+                                            @doz.AsiAdi
+                                            @if (bugunMu)
+                                            {
+                                                <span class="badge text-bg-warning text-dark ms-1">Bugün</span>
+                                            }
+                                        </div>
+                                        <div class="small text-secondary">
+                                            Önceki uygulama: @doz.UygulamaTarihi.ToString("dd.MM.yyyy")
+                                            @if (!string.IsNullOrWhiteSpace(doz.VeterinerAdSoyad))
+                                            {
+                                                <span>· Hekim: @doz.VeterinerAdSoyad</span>
+                                            }
+                                        </div>
+                                    </div>
+                                    <span class="badge text-bg-primary">@doz.SonrakiDozTarihi!.Value.ToString("dd.MM.yyyy")</span>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <h3 class="h6 fw-bold text-secondary mb-2">Aşı Geçmişi</h3>
+                    @if (Model.AsiTakvimi.GecmisAsilar.Count == 0)
+                    {
+                        <p class="small text-secondary mb-0">Henüz uygulanmış aşı kaydı bulunmuyor.</p>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Aşı Adı</th>
+                                        <th>Uygulama Tarihi</th>
+                                        <th>Sonraki Doz</th>
+                                        <th>Notlar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var asi in Model.AsiTakvimi.GecmisAsilar)
+                                    {
+                                        <tr>
+                                            <td class="fw-medium">@asi.AsiAdi</td>
+                                            <td>@asi.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
+                                            <td>
+                                                @(asi.SonrakiDozTarihi.HasValue
+                                                    ? asi.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")
+                                                    : "Tek doz (yok)")
+                                            </td>
+                                            <td class="small text-secondary">@(string.IsNullOrWhiteSpace(asi.Notlar) ? "—" : asi.Notlar)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
     </div>
 </div>

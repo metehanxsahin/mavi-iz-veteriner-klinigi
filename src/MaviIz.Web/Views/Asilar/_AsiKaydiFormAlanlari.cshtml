@@ -1,0 +1,83 @@
+@model AsiKaydiFormViewModel
+@{
+    var duzenlemeMi = Model.Id.HasValue;
+    var bugunIso = string.IsNullOrWhiteSpace(Model.BugunKlinikTarihiIso)
+        ? DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+        : Model.BugunKlinikTarihiIso;
+}
+
+@*
+    Aşı Kaydı Ortak Form Alanları:
+    - UygulamaTarihi fiili aşı işlemini gösterir ve klinik bugünü (max) ötesine geçemez.
+    - SonrakiDozTarihi isteğe bağlıdır; tek dozluk aşılarda boş bırakılır, girildiğinde
+      uygulama tarihinden kesinlikle sonraki bir tarih olmalıdır (tarihsonra kuralı).
+*@
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+@if (duzenlemeMi)
+{
+    <input type="hidden" asp-for="EvcilHayvanId" />
+    <div class="mb-3">
+        <label class="form-label fw-semibold">Evcil Hayvan</label>
+        <input type="text" class="form-control" value="@Model.EvcilHayvanAdi" readonly disabled />
+    </div>
+}
+else
+{
+    <div class="mb-3">
+        <label asp-for="EvcilHayvanId" class="form-label fw-semibold"></label>
+        <select asp-for="EvcilHayvanId" class="form-select">
+            <option value="">-- Evcil hayvan seçin --</option>
+            @foreach (var hayvan in Model.UygunHayvanlar)
+            {
+                <option value="@hayvan.Id">@hayvan.Ad (@hayvan.Tur · @hayvan.Irk) — @hayvan.SahipAdSoyad</option>
+            }
+        </select>
+        <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+        @if (Model.UygunHayvanlar.Count == 0 && User.IsInRole(Roller.Veteriner) && !User.IsInRole(Roller.Admin))
+        {
+            <div class="form-text text-warning">
+                Yalnızca tamamlanmış randevunuz bulunan evcil hayvanlar için aşı kaydı oluşturabilirsiniz.
+            </div>
+        }
+    </div>
+}
+
+<div class="mb-3">
+    <label asp-for="AsiAdi" class="form-label fw-semibold"></label>
+    <input asp-for="AsiAdi" class="form-control" autocomplete="off" placeholder="Örn. Kuduz Aşısı, Karma Aşı" />
+    <span asp-validation-for="AsiAdi" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <label asp-for="UygulamaTarihi" class="form-label fw-semibold"></label>
+        <input asp-for="UygulamaTarihi"
+               type="date"
+               asp-format="{0:yyyy-MM-dd}"
+               min="1980-01-01"
+               max="@bugunIso"
+               class="form-control"
+               data-val-gelecekteolamaz="Aşı uygulama tarihi bugünden ileri bir tarih olamaz."
+               data-val-gelecekteolamaz-enbuyuk="@bugunIso" />
+        <div class="form-text">Geçmişte veya en geç bugün uygulanan tarih.</div>
+        <span asp-validation-for="UygulamaTarihi" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="SonrakiDozTarihi" class="form-label fw-semibold"></label>
+        <input asp-for="SonrakiDozTarihi"
+               type="date"
+               asp-format="{0:yyyy-MM-dd}"
+               class="form-control"
+               data-val-tarihsonra="Sonraki doz tarihi, aşı uygulama tarihinden sonraki bir gün olmalıdır."
+               data-val-tarihsonra-onceki="UygulamaTarihi" />
+        <div class="form-text">Tek dozluk aşılarda boş bırakabilirsiniz.</div>
+        <span asp-validation-for="SonrakiDozTarihi" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-4">
+    <label asp-for="Notlar" class="form-label fw-semibold"></label>
+    <textarea asp-for="Notlar" rows="3" class="form-control" placeholder="Varsa parti/seri veya klinik gözlem notu..."></textarea>
+    <span asp-validation-for="Notlar" class="text-danger small"></span>
+</div>

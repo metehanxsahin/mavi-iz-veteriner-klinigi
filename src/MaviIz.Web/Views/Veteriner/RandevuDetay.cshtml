@@ -119,6 +119,12 @@
                         </div>
 
                         <button type="submit" class="btn btn-primary fw-semibold">Muayene Notunu Kaydet</button>
+                        <a class="btn btn-outline-primary ms-2"
+                           asp-controller="Asilar"
+                           asp-action="Olustur"
+                           asp-route-evcilHayvanId="@r.EvcilHayvanId">
+                            Bu Hayvan İçin Aşı Kaydı Ekle
+                        </a>
                     </form>
                 </div>
             </div>

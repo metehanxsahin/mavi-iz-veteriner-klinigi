@@ -1,0 +1,55 @@
+@model AsiKaydiSatiri
+@{
+    ViewData["Title"] = $"{Model.AsiAdi} - Aşı Detayı";
+}
+
+@* Aşı Kaydı Detay Ekranı *@
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+        @if (TempData["BasariMesaji"] is string basariMesaji)
+        {
+            <div class="alert alert-success py-2 small shadow-sm" role="alert">@basariMesaji</div>
+        }
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h1 class="h4 fw-bold mb-1">@Model.AsiAdi</h1>
+                        <p class="text-secondary small mb-0">@Model.EvcilHayvanAdi · Sahip: @Model.SahipAdSoyad</p>
+                    </div>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Asilar" asp-action="Index">Listeye Dön</a>
+                </div>
+
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-secondary">Evcil Hayvan</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.EvcilHayvanAdi</dd>
+
+                    <dt class="col-sm-4 text-secondary">Uygulama Tarihi</dt>
+                    <dd class="col-sm-8">@Model.UygulamaTarihi.ToString("dd.MM.yyyy")</dd>
+
+                    <dt class="col-sm-4 text-secondary">Sonraki Doz Tarihi</dt>
+                    <dd class="col-sm-8">
+                        @(Model.SonrakiDozTarihi.HasValue
+                            ? Model.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")
+                            : "Tek doz (planlı sonraki doz yok)")
+                    </dd>
+
+                    <dt class="col-sm-4 text-secondary">Kaydeden Hekim</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(Model.VeterinerAdSoyad) ? "Klinik Kaydı (Admin)" : Model.VeterinerAdSoyad)</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Notlar))
+                    {
+                        <dt class="col-sm-4 text-secondary">Klinik Notlar</dt>
+                        <dd class="col-sm-8">@Model.Notlar</dd>
+                    }
+                </dl>
+
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-primary btn-sm" asp-controller="Asilar" asp-action="Duzenle" asp-route-id="@Model.Id">Düzenle</a>
+                    <a class="btn btn-outline-danger btn-sm" asp-controller="Asilar" asp-action="Sil" asp-route-id="@Model.Id">Sil</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -6,6 +6,13 @@ namespace MaviIz.Web.Data.Entities;
 /// Bir evcil hayvana uygulanan aşının adını, yapılma tarihini ve varsa bir sonraki doz tarihini
 /// saklayan sağlık kaydını temsil eder (<see cref="EvcilHayvan"/> ile 1:N).
 /// </summary>
+/// <remarks>
+/// Geçmiş uygulama tarihi ile gelecekteki doz tarihinin domain anlamı birbirinden farklıdır:
+/// <list type="bullet">
+/// <item><description><see cref="UygulamaTarihi"/> geçmişte veya en geç bugün yapılmış fiili klinik işlemi ifade eder; gelecekte olamaz ve aşı geçmişini oluşturur.</description></item>
+/// <item><description><see cref="SonrakiDozTarihi"/> ise uygulanan dozdan sonra planlanan ileri tarihli tekrar randevu/doz hedefidir. Tek dozluk veya tekrarı bulunmayan aşılarda <c>null</c> bırakılır; yalnızca bugüne veya ileri tarihe denk gelen kayıtlar yaklaşan doz takvimine girer.</description></item>
+/// </list>
+/// </remarks>
 public class AsiKaydi
 {
     /// <summary>Aşı kaydının birincil anahtarı.</summary>
@@ -28,12 +35,16 @@ public class AsiKaydi
     [MaxLength(120)]
     public string AsiAdi { get; set; } = string.Empty;
 
-    /// <summary>Aşının yapıldığı yerel tarih (geçmiş veya bugün olabilir).</summary>
+    /// <summary>
+    /// Aşının fiilen uygulandığı yerel klinik tarihi. Gerçekleşmiş bir tıbbi işlem olduğundan
+    /// klinik saat dilimine göre bugünden ileri bir tarih olamaz.
+    /// </summary>
     public DateOnly UygulamaTarihi { get; set; }
 
     /// <summary>
-    /// Bir sonraki dozun yapılacağı yerel tarih; yalnız tek dozluk tamamlanmış aşılarda <c>null</c> kalır.
-    /// Girildiğinde <see cref="UygulamaTarihi"/> tarihinden sonra olmalıdır.
+    /// Bir sonraki dozun planlandığı yerel klinik tarihi. Tek dozluk veya tekrarı olmayan
+    /// aşılarda <c>null</c> kalır ve yalnızca aşı geçmişinde listelenir; girildiğinde
+    /// <see cref="UygulamaTarihi"/> tarihinden kesinlikle sonra olmalıdır.
     /// </summary>
     public DateOnly? SonrakiDozTarihi { get; set; }
 

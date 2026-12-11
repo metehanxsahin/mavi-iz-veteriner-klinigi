@@ -69,6 +69,22 @@ $(function () {
         return deger <= enBuyukTarih;
     });
     $.validator.unobtrusive.adapters.addSingleVal("gelecekteolamaz", "enbuyuk");
+
+    // Sonraki doz tarihi doğrulaması: girilmişse aşı uygulama tarihinden kesinlikle sonraki bir gün olmalıdır.
+    $.validator.addMethod("tarihsonra", function (deger, eleman, oncekiAlaniAdi) {
+        if (!deger || !oncekiAlaniAdi) {
+            return true;
+        }
+
+        const form = $(eleman).closest("form");
+        const oncekiDeger = form.find("[name='" + oncekiAlaniAdi + "']").val();
+        if (!oncekiDeger) {
+            return true;
+        }
+
+        return deger > oncekiDeger;
+    });
+    $.validator.unobtrusive.adapters.addSingleVal("tarihsonra", "onceki");
 });
 
 // 3. Randevu formunda dinamik uygun saat yenileme:

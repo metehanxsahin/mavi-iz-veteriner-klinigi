@@ -21,7 +21,7 @@
                       asp-action="Olustur"
                       method="post"
                       data-randevu-formu="true"
-                      data-uygunluk-url="@Url.Action("UygunSaatler", "Randevularim")"
+                      data-uygunluk-url="/api/uygun-saatler"
                       novalidate>
                     <partial name="_RandevuFormAlanlari" model="Model" />
                     <button type="submit" class="btn btn-primary w-100 fw-semibold">Randevuyu Kaydet</button>

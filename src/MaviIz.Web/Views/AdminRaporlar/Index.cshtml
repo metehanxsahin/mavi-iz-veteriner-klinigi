@@ -1,0 +1,82 @@
+@using System.Globalization
+@model AdminRaporFiltreViewModel
+@{
+    ViewData["Title"] = "Hizmet ve Ciro Raporları";
+}
+
+@*
+    Admin Hizmet ve Ciro Raporları Ekranı:
+    Seçilen başlangıç ve bitiş tarihlerinin her ikisi de klinik yerel saat diliminde (Europe/Istanbul)
+    dahil sayılır. Tablo verisi sayfa yenilenmeden JavaScript aracılığıyla doğrudan
+    GET /api/raporlar/hizmetler REST ucundan JSON olarak çekilip DOM'a işlenir.
+*@
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Hizmet ve Ciro Raporları</h1>
+        <p class="text-secondary small mb-0">
+            Yalnızca tamamlanan randevular üzerinden randevu anındaki sabitlenmiş ücretlerle hesaplanır
+            (saat dilimi: <code>@Model.SaatDilimi</code>, iki tarih dahil).
+        </p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm align-self-start align-self-md-center" asp-controller="Admin" asp-action="Index">
+        Yönetim Paneline Dön
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form id="hizmetRaporFiltreFormu"
+              data-rapor-api-url="/api/raporlar/hizmetler"
+              class="row g-3 align-items-end"
+              novalidate>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold" for="raporBaslangic">Başlangıç Tarihi (Dahil)</label>
+                <input id="raporBaslangic"
+                       name="baslangic"
+                       type="date"
+                       class="form-control"
+                       value="@Model.VarsayilanBaslangicTarihi.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold" for="raporBitis">Bitiş Tarihi (Dahil)</label>
+                <input id="raporBitis"
+                       name="bitis"
+                       type="date"
+                       class="form-control"
+                       value="@Model.VarsayilanBitisTarihi.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary fw-semibold px-4">Raporu Getir</button>
+                <span id="raporYukleniyor" class="small text-secondary align-self-center d-none">Yükleniyor...</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="raporHataKutusu" class="alert alert-danger d-none" role="alert"></div>
+<div id="raporBilgiKutusu" class="alert alert-info d-none" role="status"></div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table id="raporTabloAlani" class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hizmet Adı</th>
+                        <th class="text-end">Tamamlanan Adet</th>
+                        <th class="text-end">Ciro (Kuruş)</th>
+                        <th class="text-end">Ciro (TL)</th>
+                    </tr>
+                </thead>
+                <tbody id="raporTabloGovdesi">
+                    <tr>
+                        <td colspan="4" class="text-center text-secondary py-4">
+                            Rapor verisi yükleniyor...
+                        </td>
+                    </tr>
+                </tbody>
+                <tfoot id="raporTabloToplam" class="table-light fw-bold d-none"></tfoot>
+            </table>
+        </div>
+    </div>
+</div>

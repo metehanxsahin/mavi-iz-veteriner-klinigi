@@ -87,10 +87,10 @@ $(function () {
     $.validator.unobtrusive.adapters.addSingleVal("tarihsonra", "onceki");
 });
 
-// 3. Randevu formunda dinamik uygun saat yenileme:
-// P13 REST API hazırlanana kadar MVC üzerinden RandevularimController.UygunSaatler ucunu çağırarak
-// hizmet veya tarih değiştiğinde yetkin hekimleri, kalan 15 dakikalık saatleri ve seçili hizmet özetini
-// kullanıcının hayvan seçimini kaybetmeden günceller.
+// 3. Randevu formunda dinamik uygun saat yenileme (REST API: GET /api/uygun-saatler):
+// Üyenin randevu oluşturma veya düzenleme formunda hizmet ya da tarih seçimi değiştiğinde
+// gerçek /api/uygun-saatler ucunu çağırarak yetkin hekimleri, kalan 15 dakikalık başlangıç
+// saatlerini ve seçili hizmet özetini kullanıcının hayvan seçimini kaybetmeden günceller.
 $(function () {
     const form = $("[data-randevu-formu='true']");
     if (form.length === 0) {
@@ -107,6 +107,14 @@ $(function () {
     const panel = $("#uygunSaatlerPaneli");
 
     let onbellekHekimler = null;
+
+    function uygunSaatHatasiniGoster(hataMetni) {
+        ozetKutusu.addClass("d-none").empty();
+        onbellekHekimler = [];
+        hekimSecimi.empty().append($("<option>").val("").text("-- Uygun hekim seçin --"));
+        hekimSaatleriniDoldur([], null, null);
+        panel.empty().append($("<p>").addClass("small text-danger mb-0").text(hataMetni || "Uygun saatler alınamadı."));
+    }
 
     function hekimSaatleriniDoldur(hekimler, seciliVetId, seciliSaat) {
         saatSecimi.empty().append($("<option>").val("").text("-- Saat seçin --"));
@@ -186,12 +194,8 @@ $(function () {
             tarih: tarih,
             haricRandevuId: haricRandevuId || undefined
         }).done(function (yanit) {
-            if (!yanit || !yanit.basarili) {
-                ozetKutusu.addClass("d-none").empty();
-                onbellekHekimler = [];
-                hekimSecimi.empty().append($("<option>").val("").text("-- Uygun hekim seçin --"));
-                hekimSaatleriniDoldur([], null, null);
-                panel.empty().append($("<p>").addClass("small text-danger mb-0").text((yanit && yanit.hata) || "Uygun saatler alınamadı."));
+            if (!yanit || !Array.isArray(yanit.hekimler)) {
+                uygunSaatHatasiniGoster((yanit && yanit.hata) || "Uygun saatler alınamadı.");
                 return;
             }
 
@@ -221,6 +225,11 @@ $(function () {
             hekimSecimi.val(secilecekVet);
             hekimSaatleriniDoldur(onbellekHekimler, secilecekVet, oncekiSaat);
             paneliYenidenCiz(onbellekHekimler, secilecekVet, saatSecimi.val());
+        }).fail(function (xhr) {
+            const hataMetni = xhr && xhr.responseJSON && xhr.responseJSON.hata
+                ? xhr.responseJSON.hata
+                : "Uygun saatler sunucudan alınırken bir hata oluştu.";
+            uygunSaatHatasiniGoster(hataMetni);
         });
     }
 
@@ -262,4 +271,138 @@ $(function () {
             uygunSaatleriGetirVeUygula(vetId, saat);
         }
     });
+});
+
+// 4. Admin hizmet ciro raporu (REST API: GET /api/raporlar/hizmetler):
+// Filtre değişiminden tablonun güncellenmesine kadar izlenen akış:
+// 1) Kullanıcı #raporBaslangic veya #raporBitis tarihini değiştirdiğinde ya da "Raporu Getir"
+//    düğmesine bastığında istemcide eksik veya ters tarih sırası ön kontrolü yapılır.
+// 2) Geçerli aralıkta /api/raporlar/hizmetler?baslangic=...&bitis=... ucuna GET isteği atılır;
+//    Admin yetkisi veya ters tarih gibi sunucu redlerinde HTTP 400/401/403 hata kutusu gösterilir.
+// 3) Sunucudan boş dizi ([]) dönerse tablo temizlenir ve bilgi kutusunda kayıt bulunmadığı yazılır.
+// 4) Satırlar geldiğinde her değer DOM'a .text(...) ile güvenle eklenerek tablo gövdesi ve
+//    toplam adet/ciro alt satırı sayfa yenilenmeden güncellenir.
+$(function () {
+    const raporFormu = $("#hizmetRaporFiltreFormu");
+    if (raporFormu.length === 0) {
+        return;
+    }
+
+    const raporApiUrl = raporFormu.data("rapor-api-url");
+    const baslangicAlani = $("#raporBaslangic");
+    const bitisAlani = $("#raporBitis");
+    const hataKutusu = $("#raporHataKutusu");
+    const bilgiKutusu = $("#raporBilgiKutusu");
+    const yukleniyorEtiketi = $("#raporYukleniyor");
+    const tabloGovdesi = $("#raporTabloGovdesi");
+    const tabloToplam = $("#raporTabloToplam");
+    const sayiBicimi = new Intl.NumberFormat("tr-TR");
+    const tlBicimi = new Intl.NumberFormat("tr-TR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    function durumlariTemizle() {
+        hataKutusu.addClass("d-none").text("");
+        bilgiKutusu.addClass("d-none").text("");
+    }
+
+    function bosTabloGoster(mesaj) {
+        tabloToplam.addClass("d-none").empty();
+        tabloGovdesi.empty().append(
+            $("<tr>").append(
+                $("<td>")
+                    .attr("colspan", 4)
+                    .addClass("text-center text-secondary py-4")
+                    .text(mesaj)
+            )
+        );
+    }
+
+    function hataGoster(mesaj) {
+        hataKutusu.removeClass("d-none").text(mesaj);
+        bosTabloGoster("Geçerli bir tarih aralığı seçildiğinde rapor satırları burada listelenir.");
+    }
+
+    function tabloyuDoldur(satirlar) {
+        tabloGovdesi.empty();
+        tabloToplam.empty();
+
+        if (!Array.isArray(satirlar) || satirlar.length === 0) {
+            bilgiKutusu
+                .removeClass("d-none")
+                .text("Seçilen tarih aralığında tamamlanmış randevu bulunamadı (API yanıtı: []).");
+            bosTabloGoster("Seçilen aralıkta tamamlanmış hizmet kaydı yok.");
+            return;
+        }
+
+        let toplamAdet = 0;
+        let toplamKurus = 0;
+
+        $.each(satirlar, function (_, s) {
+            toplamAdet += Number(s.tamamlananAdet || 0);
+            toplamKurus += Number(s.ciroKurus || 0);
+
+            const tr = $("<tr>")
+                .append($("<td>").addClass("fw-semibold").text(s.hizmetAdi))
+                .append($("<td>").addClass("text-end").text(sayiBicimi.format(s.tamamlananAdet)))
+                .append($("<td>").addClass("text-end font-monospace").text(sayiBicimi.format(s.ciroKurus)))
+                .append($("<td>").addClass("text-end fw-semibold").text(s.ciroTlMetni));
+            tabloGovdesi.append(tr);
+        });
+
+        const toplamTlMetni = tlBicimi.format(toplamKurus / 100) + " TL";
+        const toplamSatiri = $("<tr>")
+            .append($("<td>").text("Genel Toplam"))
+            .append($("<td>").addClass("text-end").text(sayiBicimi.format(toplamAdet)))
+            .append($("<td>").addClass("text-end font-monospace").text(sayiBicimi.format(toplamKurus)))
+            .append($("<td>").addClass("text-end").text(toplamTlMetni));
+
+        tabloToplam.append(toplamSatiri).removeClass("d-none");
+    }
+
+    function raporuYukle() {
+        const baslangic = (baslangicAlani.val() || "").trim();
+        const bitis = (bitisAlani.val() || "").trim();
+
+        durumlariTemizle();
+
+        if (!baslangic || !bitis) {
+            hataGoster("Lütfen hem başlangıç hem de bitiş tarihini seçin.");
+            return;
+        }
+
+        if (baslangic > bitis) {
+            hataGoster("Başlangıç tarihi bitiş tarihinden sonra olamaz.");
+            return;
+        }
+
+        yukleniyorEtiketi.removeClass("d-none");
+
+        $.getJSON(raporApiUrl, {
+            baslangic: baslangic,
+            bitis: bitis
+        }).done(function (yanit) {
+            tabloyuDoldur(yanit);
+        }).fail(function (xhr) {
+            const hataMetni = xhr && xhr.responseJSON && xhr.responseJSON.hata
+                ? xhr.responseJSON.hata
+                : "Rapor verileri alınırken sunucudan hata yanıtı döndü (HTTP " + (xhr.status || 500) + ").";
+            hataGoster(hataMetni);
+        }).always(function () {
+            yukleniyorEtiketi.addClass("d-none");
+        });
+    }
+
+    raporFormu.on("submit", function (e) {
+        e.preventDefault();
+        raporuYukle();
+    });
+
+    baslangicAlani.add(bitisAlani).on("change", function () {
+        raporuYukle();
+    });
+
+    // Ekran ilk açıldığında varsayılan tarih aralığının raporunu API'den otomatik getir.
+    raporuYukle();
 });

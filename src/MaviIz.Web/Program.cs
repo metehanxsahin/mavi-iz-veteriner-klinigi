@@ -47,8 +47,11 @@ builder.Services.AddIdentity<UygulamaKullanicisi, IdentityRole>(options =>
     .AddErrorDescriber<TurkceIdentityErrorDescriber>()
     .AddDefaultTokenProviders();
 
-// Oturum çerezi ayarları: kimliği doğrulanmamış istekleri /Hesap/Giris ekranına,
+// Oturum çerezi ayarları: MVC sayfa isteklerinde kimliği doğrulanmamış kullanıcıyı /Hesap/Giris'e,
 // yetkisi yetersiz oturumları ise /Hesap/ErisimEngellendi ekranına yönlendirir.
+// Kritik karar: /api ile başlayan REST API uçlarında HTML giriş sayfasına 302 yönlendirmesi yapmak
+// yerine doğrudan HTTP 401 (Unauthorized) ve HTTP 403 (Forbidden) durum kodları döndürülür; böylece
+// JavaScript fetch/AJAX ve dış API istemcileri yetki durumunu doğru durum koduyla okuyabilir.
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Hesap/Giris";
@@ -58,6 +61,28 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
     options.SlidingExpiration = true;
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 // Servislerin oturum sahibinin kimliğini istemci parametresinden değil, güvenilir HTTP bağlamından
@@ -73,6 +98,7 @@ builder.Services.AddScoped<IEvcilHayvanServisi, EvcilHayvanServisi>();
 builder.Services.AddScoped<IRandevuUygunlukServisi, RandevuUygunlukServisi>();
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 builder.Services.AddScoped<IAsiKaydiServisi, AsiKaydiServisi>();
+builder.Services.AddScoped<IHizmetRaporServisi, HizmetRaporServisi>();
 
 // Uygulama açılışında üç rolü çoğaltmadan oluşturan ve yalnız yerel geliştirme ortamında
 // tanımlıysa demo yönetici hesabını ilk kez ekleyen barındırılan hizmeti kaydeder.

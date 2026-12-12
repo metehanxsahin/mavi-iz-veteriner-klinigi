@@ -96,6 +96,9 @@
                                 </span>
                             </li>
                             <li class="nav-item">
+                                <a class="nav-link small" asp-controller="Hesap" asp-action="ErisimBelirteci">API Belirteci</a>
+                            </li>
+                            <li class="nav-item">
                                 @* Çıkış işlemi CSRF saldırılarını önlemek için sahtecilik önleyici belirteçli POST formu kullanır. *@
                                 <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
                                     <button type="submit" class="btn btn-outline-light btn-sm">Çıkış Yap</button>

@@ -85,6 +85,38 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
 });
 
+// Yerel kısa ömürlü Identity bearer belirteç şeması:
+// MVC ekranları varsayılan Identity çerez şemasını (IdentityConstants.ApplicationScheme) kullanmaya
+// devam eder; API yazma ucu (POST /api/randevular) ve MCP sunucusu ise bu kısa ömürlü bearer
+// şemasını doğrulayarak tarayıcı çerezinden bağımsız yetkili çağrı kabul eder.
+builder.Services.AddAuthentication()
+    .AddBearerToken(IdentityConstants.BearerScheme, options =>
+    {
+        options.BearerTokenExpiration = TimeSpan.FromMinutes(30);
+        options.RefreshTokenExpiration = TimeSpan.FromHours(1);
+    });
+
+// Yetkilendirme politikaları:
+// - YalnizCerez: Kısa ömürlü bearer belirteci üreten uçta yalnızca gerçek tarayıcı oturumu kabul edilir.
+// - YalnizBearer: API yazma ucunda (ve MCP'de) yalnızca kısa ömürlü bearer belirteci zorunlu tutulur.
+// - CerezVeyaBearer: API okuma uçlarında hem bearer belirteci hem tarayıcı çereziyle erişim sağlanır.
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(KimlikPolitikalari.YalnizCerez, politika =>
+        politika.AddAuthenticationSchemes(IdentityConstants.ApplicationScheme)
+            .RequireAuthenticatedUser());
+
+    options.AddPolicy(KimlikPolitikalari.YalnizBearer, politika =>
+        politika.AddAuthenticationSchemes(IdentityConstants.BearerScheme)
+            .RequireAuthenticatedUser());
+
+    options.AddPolicy(KimlikPolitikalari.CerezVeyaBearer, politika =>
+        politika.AddAuthenticationSchemes(
+                IdentityConstants.BearerScheme,
+                IdentityConstants.ApplicationScheme)
+            .RequireAuthenticatedUser());
+});
+
 // Servislerin oturum sahibinin kimliğini istemci parametresinden değil, güvenilir HTTP bağlamından
 // (ClaimsPrincipal) okuyabilmesi için erişici ve oturum servisini kaydeder.
 builder.Services.AddHttpContextAccessor();

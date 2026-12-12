@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "API Erişim Belirteci";
+    var eposta = ViewData["KullaniciEposta"] as string ?? User.Identity?.Name;
+    var roller = ViewData["KullaniciRoller"] as string ?? string.Empty;
+}
+
+@*
+    Yerel Kısa Ömürlü Identity Bearer Belirteci Ekranı:
+    Yalnızca çerezle oturum açmış kullanıcı sahtecilik önleyici (__RequestVerificationToken)
+    korumalı POST işlemi üzerinden kendisine ait 30 dakikalık erişim belirteci üretebilir.
+    Gerçek belirteç hiçbir zaman tarayıcı konsoluna veya sunucu günlüklerine yazılmaz.
+*@
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1 class="h4 fw-bold mb-0">Kısa Ömürlü API / MCP Erişim Belirteci</h1>
+                    <a class="btn btn-outline-secondary btn-sm" asp-controller="Home" asp-action="Index">Ana Sayfaya Dön</a>
+                </div>
+
+                <p class="text-secondary small">
+                    Bu belirteç yerel geliştirme ortamında <code>POST /api/randevular</code> veya MCP istemcisi gibi
+                    tarayıcı dışı araçlarda kimliğinizi doğrulamak için kullanılır. Yalnızca şu anki oturumunuza bağlıdır ve
+                    <strong>30 dakika</strong> sonunda geçerliliğini yitirir.
+                </p>
+
+                <dl class="row small mb-4">
+                    <dt class="col-sm-3 text-secondary">Oturum Hesabı</dt>
+                    <dd class="col-sm-9 fw-semibold">@eposta</dd>
+                    <dt class="col-sm-3 text-secondary">Bağlı Roller</dt>
+                    <dd class="col-sm-9"><code>@roller</code></dd>
+                </dl>
+
+                <form id="erisimBelirteciFormu"
+                      asp-controller="Hesap"
+                      asp-action="ErisimBelirteciOlustur"
+                      method="post">
+                    <button type="submit" class="btn btn-primary fw-semibold">
+                        Kısa Ömürlü Belirteç Üret (POST)
+                    </button>
+                </form>
+
+                <div id="belirtecHataKutusu" class="alert alert-danger mt-3 d-none" role="alert"></div>
+
+                <div id="belirtecSonucAlani" class="mt-4 d-none">
+                    <div class="alert alert-warning py-2 small" role="note">
+                        Güvenlik uyarısı: Üretilen belirteci ekran görüntülerinde, raporlarda veya Git deposunda paylaşmayın.
+                    </div>
+                    <label for="belirtecDegeri" class="form-label fw-semibold small">
+                        Bearer Erişim Belirteci (<span id="belirtecSuresi"></span>)
+                    </label>
+                    <div class="input-group">
+                        <input id="belirtecDegeri" type="text" class="form-control font-monospace small" readonly />
+                        <button id="belirtecKopyalaDugmesi" type="button" class="btn btn-outline-secondary">
+                            Kopyala
+                        </button>
+                    </div>
+                    <div class="form-text mt-2">
+                        Örnek başlık biçimi: <code>Authorization: Bearer &lt;kısa-ömürlü-belirteç&gt;</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

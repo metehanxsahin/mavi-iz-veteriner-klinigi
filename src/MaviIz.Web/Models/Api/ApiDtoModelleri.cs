@@ -74,3 +74,65 @@ public sealed record HizmetCiroRaporApiDto(
     int TamamlananAdet,
     long CiroKurus,
     string CiroTlMetni);
+
+/// <summary>
+/// <c>POST /api/randevular</c> ucuna gönderilen randevu oluşturma istek DTO'su.
+/// </summary>
+/// <remarks>
+/// İstek DTO'su tasarım kararı (Güvenilir kaynaklar):
+/// - Bu DTO bilerek yalnızca üyenin seçebileceği dört girdi alanını taşır: hangi hayvan için
+///   (<see cref="HayvanId"/>), hangi hizmetin (<see cref="HizmetId"/>), hangi hekimden
+///   (<see cref="HekimId"/>) ve saat dilimi ofsetiyle birlikte hangi başlangıç anında
+///   (<see cref="Baslangic"/>, ör. <c>2026-12-14T10:30:00+03:00</c>) randevu istendiği.
+/// - Hayvan sahibi kimliği (<c>SahipId</c>) bu modelde yer almaz; sunucu oturumdaki/bearer
+///   belirtecindeki doğrulanmış kullanıcı taleplerinden (<c>ClaimTypes.NameIdentifier</c>) okur.
+/// - Randevu ücreti (<c>GecerliUcretKurus</c>), süresi (<c>GecerliSureDakika</c>) ve başlangıç durumu
+///   (<c>Bekliyor</c>) istemciden kesinlikle kabul edilmez; ortak P09 servisi bunları sunucudaki
+///   güncel hizmet kaydından hesaplayıp randevuya kilitler.
+/// </remarks>
+/// <param name="HayvanId">Oturumdaki üyeye ait evcil hayvan kimliği.</param>
+/// <param name="HizmetId">Talep edilen klinik hizmetinin kimliği.</param>
+/// <param name="HekimId">Seçilen yetkin veteriner hekim kimliği.</param>
+/// <param name="Baslangic">Saat dilimi içeren ISO 8601 başlangıç zamanı (<c>2026-12-14T10:30:00+03:00</c>).</param>
+public sealed record RandevuOlusturApiIstegiDto(
+    int? HayvanId,
+    int? HizmetId,
+    int? HekimId,
+    string? Baslangic);
+
+/// <summary>
+/// <c>POST /api/randevular</c> (201) ve <c>GET /api/randevular/{id}</c> (200) uçlarının döndürdüğü
+/// randevu detay DTO'su.
+/// </summary>
+/// <remarks>
+/// Cevap DTO'su tasarım kararı (Yalnız görünür alanlar):
+/// - Randevuyu oluşturan veya yetkili olarak inceleyen (hayvan sahibi, atanmış veteriner ya da Admin)
+///   kullanıcının randevu detay ekranında görebildiği hayvan, hizmet, hekim, tarih/saat, süre,
+///   kilitli ücret ve varsa muayene notu alanlarını içerir.
+/// - Sahip kullanıcı ID'si, e-posta adresi, parola özeti, güvenlik damgası veya veritabanı
+///   iç denetim sütunları bu sözleşmeye kesinlikle konulmaz.
+/// - Ücret (<see cref="UcretKurus"/>, <see cref="UcretTlMetni"/>) ve süre (<see cref="SureDakika"/>)
+///   alanları istemci girdisinden değil sunucunun hizmet kaydından sabitlediği değerlerden gelir.
+/// </remarks>
+public sealed record RandevuDetayApiDto(
+    int Id,
+    int HayvanId,
+    string HayvanAdi,
+    string HayvanTur,
+    string HayvanIrk,
+    int HizmetId,
+    string HizmetAdi,
+    int HekimId,
+    string HekimAdSoyad,
+    string? HekimUnvan,
+    string Tarih,
+    string Baslangic,
+    string Bitis,
+    string SaatAraligi,
+    string SaatDilimi,
+    int SureDakika,
+    long UcretKurus,
+    string UcretTlMetni,
+    string Durum,
+    string? MuayeneNotu,
+    string? TedaviOnerisi);

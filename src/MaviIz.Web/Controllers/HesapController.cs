@@ -185,6 +185,64 @@ public class HesapController : Controller
     }
 
     /// <summary>
+    /// Yerelde oturum açmış kullanıcının kendi kısa ömürlü (30 dakika) API/MCP erişim
+    /// belirtecini alabileceği bilgi ve üretme sayfasını açar.
+    /// </summary>
+    [HttpGet]
+    [Authorize(Policy = KimlikPolitikalari.YalnizCerez)]
+    public async Task<IActionResult> ErisimBelirteci()
+    {
+        var kullanici = await _kullaniciYoneticisi.GetUserAsync(User);
+        if (kullanici is null)
+        {
+            return Challenge(IdentityConstants.ApplicationScheme);
+        }
+
+        var roller = await _kullaniciYoneticisi.GetRolesAsync(kullanici);
+        ViewData["KullaniciEposta"] = kullanici.Email ?? kullanici.UserName;
+        ViewData["KullaniciRoller"] = string.Join(", ", roller);
+        return View();
+    }
+
+    /// <summary>
+    /// Yerelde Identity çereziyle giriş yapmış kullanıcı için 30 dakika geçerli kısa ömürlü
+    /// Identity bearer erişim belirteci (<see cref="IdentityConstants.BearerScheme"/>) üretir.
+    /// </summary>
+    /// <remarks>
+    /// Güvenlik ve kimlik bağlama açıklaması:
+    /// 1) Bu işlem yalnız Identity çerez şemasıyla doğrulanmış bir oturumdan
+    ///    (<c>[Authorize(AuthenticationSchemes = IdentityConstants.ApplicationScheme)]</c>) ve
+    ///    geçerli <c>ValidateAntiForgeryToken</c> doğrulamasıyla çağrılabilir; haricî siteler gizlice
+    ///    belirteç isteyemez.
+    /// 2) İstemci gövdesinden hiçbir kullanıcı kimliği, e-posta veya rol parametresi alınmaz.
+    ///    Kimlik doğrudan oturum çerezindeki <c>User</c> taleplerinden
+    ///    (<see cref="UserManager{TUser}.GetUserAsync"/>) okunur ve
+    ///    <see cref="SignInManager{TUser}.CreateUserPrincipalAsync"/> ile veritabanındaki güncel
+    ///    kullanıcı kimliği (<c>NameIdentifier</c>), roller ve güvenlik damgası (<c>SecurityStamp</c>)
+    ///    yeni bearer biletine bağlanır.
+    /// 3) <c>SignIn(..., IdentityConstants.BearerScheme)</c> sonucunda ASP.NET Core bearer işleyicisi
+    ///    şifrelenmiş kısa ömürlü belirteci JSON olarak döndürür; üretilen gizli değer asla sunucu
+    ///    günlüklerine, veritabanına veya örnek çıktılara yazılmaz ve yanıt <c>no-store</c> ile korunur.
+    /// </remarks>
+    [HttpPost]
+    [Authorize(Policy = KimlikPolitikalari.YalnizCerez)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ErisimBelirteciOlustur()
+    {
+        var kullanici = await _kullaniciYoneticisi.GetUserAsync(User);
+        if (kullanici is null)
+        {
+            return Unauthorized();
+        }
+
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Pragma = "no-cache";
+
+        var kimlik = await _oturumYoneticisi.CreateUserPrincipalAsync(kullanici);
+        return SignIn(kimlik, authenticationScheme: IdentityConstants.BearerScheme);
+    }
+
+    /// <summary>
     /// Kimliği doğrulanmış ancak rolü yetersiz bir kullanıcı yetkisiz bir sayfayı açmaya
     /// çalıştığında gösterilen HTTP 403 Erişim Engellendi sayfasını döndürür.
     /// </summary>

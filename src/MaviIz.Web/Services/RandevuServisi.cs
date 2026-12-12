@@ -122,6 +122,79 @@ public sealed class RandevuServisi : IRandevuServisi
     }
 
     /// <inheritdoc />
+    public async Task<IslemSonucu<RandevuDetayBilgisi>> YetkiliRandevuDetayiniGetirAsync(
+        int randevuId,
+        CancellationToken iptal = default)
+    {
+        if (!_oturumServisi.OturumAcikMi)
+        {
+            return IslemSonucu<RandevuDetayBilgisi>.YetkisizIslem(
+                "Randevu ayrıntısını görüntülemek için oturum açmanız gerekir.");
+        }
+
+        if (randevuId <= 0)
+        {
+            return IslemSonucu<RandevuDetayBilgisi>.BulunamadiIslem("İstenen randevu kaydı bulunamadı.");
+        }
+
+        // 1. Admin rolündeki yönetici klinikteki herhangi bir randevunun ayrıntısını okuyabilir.
+        if (_oturumServisi.RolundeMi(Roller.Admin))
+        {
+            var adminDetay = await DetayYukleAsync(randevuId, sahipIdFiltresi: null, iptal);
+            return adminDetay is null
+                ? IslemSonucu<RandevuDetayBilgisi>.BulunamadiIslem("İstenen randevu kaydı bulunamadı.")
+                : IslemSonucu<RandevuDetayBilgisi>.Tamam(adminDetay);
+        }
+
+        // 2. Veteriner hekim yalnızca kendisine atanmış randevuyu (veya aynı anda Üye ise kendi hayvanını)
+        // okuyabilir; başka hekimin randevusunda 403 Yetkisiz döndürülür.
+        if (_oturumServisi.RolundeMi(Roller.Veteriner))
+        {
+            var genelDetay = await DetayYukleAsync(randevuId, sahipIdFiltresi: null, iptal);
+            if (genelDetay is null)
+            {
+                return IslemSonucu<RandevuDetayBilgisi>.BulunamadiIslem("İstenen randevu kaydı bulunamadı.");
+            }
+
+            var oturumVetId = await OturumVeterinerProfilIdGetirAsync(iptal);
+            if (oturumVetId.HasValue && genelDetay.VeterinerId == oturumVetId.Value)
+            {
+                return IslemSonucu<RandevuDetayBilgisi>.Tamam(genelDetay);
+            }
+
+            if (_oturumServisi.RolundeMi(Roller.Uye))
+            {
+                var sahipDetay = await UyeRandevuDetayiniYukleAsync(
+                    randevuId,
+                    _oturumServisi.ZorunluKullaniciIdGetir(),
+                    iptal);
+                if (sahipDetay is not null)
+                {
+                    return IslemSonucu<RandevuDetayBilgisi>.Tamam(sahipDetay);
+                }
+            }
+
+            return IslemSonucu<RandevuDetayBilgisi>.YetkisizIslem(
+                "Bu randevu başka bir veteriner hekime atanmıştır; yalnızca atanmış hekim, hayvan sahibi veya Admin görüntüleyebilir.");
+        }
+
+        // 3. Üye rolündeki hayvan sahibi yalnızca kendi evcil hayvanının randevusunu görebilir;
+        // başka üyenin kaydında varlık sızdırmamak için 404 Bulunamadi döndürülür.
+        if (_oturumServisi.RolundeMi(Roller.Uye))
+        {
+            var sahipId = _oturumServisi.ZorunluKullaniciIdGetir();
+            var uyeDetay = await UyeRandevuDetayiniYukleAsync(randevuId, sahipId, iptal);
+
+            return uyeDetay is null
+                ? IslemSonucu<RandevuDetayBilgisi>.BulunamadiIslem("İstenen randevu kaydı bulunamadı.")
+                : IslemSonucu<RandevuDetayBilgisi>.Tamam(uyeDetay);
+        }
+
+        return IslemSonucu<RandevuDetayBilgisi>.YetkisizIslem(
+            "Bu randevu ayrıntısını görüntülemek için yetkiniz bulunmuyor.");
+    }
+
+    /// <inheritdoc />
     public async Task<IslemSonucu<RandevuDetayBilgisi>> RandevuOlusturAsync(
         RandevuOlusturmaIstegi istek,
         CancellationToken iptal = default)

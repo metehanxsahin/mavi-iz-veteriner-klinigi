@@ -12,7 +12,7 @@ namespace MaviIz.Web.Controllers.Api;
 /// hizmet adet ve cirolarını JSON olarak almasını sağlayan REST API denetleyicisi.
 /// </summary>
 [ApiController]
-[Authorize(Roles = Roller.Admin)]
+[Authorize(Policy = KimlikPolitikalari.CerezVeyaBearer, Roles = Roller.Admin)]
 [Route("api/raporlar")]
 public sealed class RaporlarApiController : ControllerBase
 {

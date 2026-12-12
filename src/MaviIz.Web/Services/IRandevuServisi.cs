@@ -155,6 +155,15 @@ public interface IRandevuServisi
         CancellationToken iptal = default);
 
     /// <summary>
+    /// REST API üzerinden randevunun hayvan sahibi, randevuya atanmış veteriner hekim ya da
+    /// Admin rolü tarafından okunmasını denetler; yabancı üye veya eksik kayıtta
+    /// <see cref="IslemDurumu.Bulunamadi"/>, atanmamış hekim/yetersiz rolde <see cref="IslemDurumu.Yetkisiz"/> döner.
+    /// </summary>
+    Task<IslemSonucu<RandevuDetayBilgisi>> YetkiliRandevuDetayiniGetirAsync(
+        int randevuId,
+        CancellationToken iptal = default);
+
+    /// <summary>
     /// Aynı SQLite yazma kilidi (<c>BEGIN IMMEDIATE</c>) içinde sahipliği ve P08 uygunluğunu
     /// yeniden doğrulayarak <see cref="RandevuDurumu.Bekliyor"/> durumunda yeni randevu oluşturur.
     /// </summary>

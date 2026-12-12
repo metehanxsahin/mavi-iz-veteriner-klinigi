@@ -406,3 +406,56 @@ $(function () {
     // Ekran ilk açıldığında varsayılan tarih aralığının raporunu API'den otomatik getir.
     raporuYukle();
 });
+
+// 5. Yerel kısa ömürlü Identity bearer belirteci alma formu:
+// Kullanıcı oturum çerezi ve __RequestVerificationToken korumalı POST isteği ile sunucudan
+// yalnızca kendi kimliğine bağlı kısa ömürlü belirteci alır; token konsola veya URL'ye yazılmaz.
+$(function () {
+    const belirtecFormu = $("#erisimBelirteciFormu");
+    if (belirtecFormu.length === 0) {
+        return;
+    }
+
+    const sonucAlani = $("#belirtecSonucAlani");
+    const belirtecDegeri = $("#belirtecDegeri");
+    const belirtecSuresi = $("#belirtecSuresi");
+    const hataKutusu = $("#belirtecHataKutusu");
+    const kopyalaDugmesi = $("#belirtecKopyalaDugmesi");
+
+    belirtecFormu.on("submit", function (e) {
+        e.preventDefault();
+        hataKutusu.addClass("d-none").text("");
+
+        $.ajax({
+            url: belirtecFormu.attr("action"),
+            type: "POST",
+            data: belirtecFormu.serialize()
+        }).done(function (yanit) {
+            if (!yanit || !yanit.accessToken) {
+                hataKutusu.removeClass("d-none").text("Sunucudan geçerli erişim belirteci alınamadı.");
+                return;
+            }
+
+            const dakika = Math.round(Number(yanit.expiresIn || 1800) / 60);
+            belirtecSuresi.text("Geçerlilik: " + dakika + " dakika");
+            belirtecDegeri.val(yanit.accessToken);
+            sonucAlani.removeClass("d-none");
+        }).fail(function (xhr) {
+            hataKutusu
+                .removeClass("d-none")
+                .text("Belirteç üretilemedi (HTTP " + (xhr.status || 500) + ").");
+        });
+    });
+
+    kopyalaDugmesi.on("click", function () {
+        const metin = belirtecDegeri.val();
+        if (metin && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(metin).then(function () {
+                kopyalaDugmesi.text("Kopyalandı");
+                setTimeout(function () {
+                    kopyalaDugmesi.text("Kopyala");
+                }, 1500);
+            });
+        }
+    });
+});

@@ -17,4 +17,10 @@ public static class KimlikPolitikalari
 
     /// <summary>Hem Identity bearer belirtecini hem yetkili tarayıcı çerezini kabul eden okuma politikası.</summary>
     public const string CerezVeyaBearer = "CerezVeyaBearer";
+
+    /// <summary>
+    /// <c>/mcp</c> Streamable HTTP uç noktasında yalnızca kısa ömürlü Identity bearer belirtecini ve
+    /// <see cref="Roller.Uye"/> rolünü doğrulayan yetkilendirme politikası.
+    /// </summary>
+    public const string McpUyeBearer = "McpUyeBearer";
 }

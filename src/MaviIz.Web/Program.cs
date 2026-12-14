@@ -3,8 +3,11 @@ using System.Text.Unicode;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.WebEncoders;
+using ModelContextProtocol.AspNetCore;
+using ModelContextProtocol.Protocol;
 using MaviIz.Web.Data;
 using MaviIz.Web.Data.Entities;
+using MaviIz.Web.Mcp;
 using MaviIz.Web.Security;
 using MaviIz.Web.Services;
 
@@ -63,7 +66,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.SlidingExpiration = true;
     options.Events.OnRedirectToLogin = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ||
+            context.Request.Path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
@@ -74,7 +78,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     };
     options.Events.OnRedirectToAccessDenied = context =>
     {
-        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase) ||
+            context.Request.Path.StartsWithSegments("/mcp", StringComparison.OrdinalIgnoreCase))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
@@ -115,6 +120,14 @@ builder.Services.AddAuthorization(options =>
                 IdentityConstants.BearerScheme,
                 IdentityConstants.ApplicationScheme)
             .RequireAuthenticatedUser());
+
+    // MCP uç noktası yalnız kısa ömürlü Identity bearer belirtecini ve Üye rolünü kabul eder;
+    // belirteçsiz veya tarayıcı çerezli anonim çağrılar /mcp kapısından HTTP 401 ile geri döner,
+    // Admin/Veteriner gibi Üye dışı roller ise HTTP 403 ile reddedilir.
+    options.AddPolicy(KimlikPolitikalari.McpUyeBearer, politika =>
+        politika.AddAuthenticationSchemes(IdentityConstants.BearerScheme)
+            .RequireAuthenticatedUser()
+            .RequireRole(Roller.Uye));
 });
 
 // Servislerin oturum sahibinin kimliğini istemci parametresinden değil, güvenilir HTTP bağlamından
@@ -138,6 +151,25 @@ builder.Services.AddHostedService<KimlikBaslangicHizmeti>();
 
 // MVC denetleyicilerini (Controller) ve Razor görünümlerini (View) uygulama konteynerine ekler.
 builder.Services.AddControllersWithViews();
+
+// MCP SUNUCUSU VE STREAMABLE HTTP TAŞIMA KAYDI:
+// ModelContextProtocol.AspNetCore (2.4.1) paketiyle aynı Web uygulaması içinde MCP sunucusu açılır.
+// Durumsuz (Stateless) Streamable HTTP kipi sayesinde her araç çağrısında o HTTP isteğinin kendi
+// Authorization: Bearer <belirteç> başlığına ait HttpContext ve ClaimsPrincipal kimliği korunur.
+builder.Services
+    .AddMcpServer(options =>
+    {
+        options.ServerInfo = new Implementation
+        {
+            Name = "MaviIz.VeterinerKlinigi.Mcp",
+            Version = "1.0.0"
+        };
+    })
+    .WithHttpTransport(options =>
+    {
+        options.SessionMode = HttpServerSessionMode.Stateless;
+    })
+    .WithTools<MaviIzMcpAraclari>();
 
 // Kritik karar: Razor varsayılan olarak ASCII dışındaki Türkçe harfleri (İ, ğ, ş, ü, ö, ç) HTML varlık
 // koduna (ör. &#x130;) dönüştürür. Latin-1 ve Latin Extended-A aralıklarına izin vererek HTML etiket
@@ -182,6 +214,12 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// YETKİLİ MCP UÇ NOKTASI (/mcp):
+// Kimlik doğrulaması burada, HTTP isteği araçlara ulaşmadan önce KimlikPolitikalari.McpUyeBearer
+// politikasıyla gerçekleşir. İstek geçerli bir Üye bearer belirteci taşımıyorsa 401/403 döner;
+// doğrulama geçtiğinde HttpContext.User talepleri aracın çağırdığı ortak servislere aktarılır.
+app.MapMcp("/mcp").RequireAuthorization(KimlikPolitikalari.McpUyeBearer);
 
 app.Run();
 

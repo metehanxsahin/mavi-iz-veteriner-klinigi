@@ -2,17 +2,20 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Text.Unicode;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using MaviIz.Web.Models.Randevularim;
 using MaviIz.Web.Services;
 
 namespace MaviIz.Web.Mcp;
 
 /// <summary>
 /// Yapay zekâ asistanlarının ve MCP istemcilerinin (<c>/mcp</c> Streamable HTTP) MVC ve REST API
-/// ile aynı ortak iş servislerini kullanarak randevu uygunluğunu ve oturumdaki üyenin evcil
-/// hayvan aşı takvimini okuyabilmesini sağlayan yetkili MCP araçları sınıfı.
+/// ile aynı ortak iş servislerini kullanarak randevu uygunluğunu, oturumdaki üyenin evcil
+/// hayvan aşı takvimini okuyabilmesini ve yeni randevu oluşturabilmesini sağlayan yetkili MCP
+/// araçları sınıfı.
 /// </summary>
 /// <remarks>
 /// Kimlik doğrulama ve kapsam modeli:
@@ -20,12 +23,15 @@ namespace MaviIz.Web.Mcp;
 /// <c>MapMcp("/mcp").RequireAuthorization(KimlikPolitikalari.McpUyeBearer)</c> ile korunur.
 /// Araçlar durumsuz (stateless) HTTP taşıma kipinde her istek için geçerli
 /// <c>Authorization: Bearer &lt;belirteç&gt;</c> başlığından çözülen <c>ClaimsPrincipal</c>
-/// kimliğiyle çalışır; iş kuralları araçlarda tekrar yazılmaz, doğrudan ortak P08 ve P12
+/// kimliğiyle çalışır; iş kuralları araçlarda tekrar yazılmaz, doğrudan ortak P08, P09 ve P12
 /// servislerine devredilir.
 /// </remarks>
 [McpServerToolType]
 public sealed class MaviIzMcpAraclari
 {
+    private static readonly Regex SaatDilimiSonEkiDeseni =
+        new(@"(Z|[+-]\d{2}:?\d{2})$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly JsonSerializerOptions TurkceJsonSecenekleri = new()
     {
         Encoder = JavaScriptEncoder.Create(
@@ -36,18 +42,21 @@ public sealed class MaviIzMcpAraclari
     };
 
     private readonly IRandevuUygunlukServisi _uygunlukServisi;
+    private readonly IRandevuServisi _randevuServisi;
     private readonly IAsiKaydiServisi _asiServisi;
     private readonly IKlinikSaatServisi _saatServisi;
 
     /// <summary>
-    /// Ortak uygunluk, aşı takvimi ve klinik saat servislerini bağımlılık enjeksiyonuyla alır.
+    /// Ortak uygunluk, randevu yazma, aşı takvimi ve klinik saat servislerini bağımlılık enjeksiyonuyla alır.
     /// </summary>
     public MaviIzMcpAraclari(
         IRandevuUygunlukServisi uygunlukServisi,
+        IRandevuServisi randevuServisi,
         IAsiKaydiServisi asiServisi,
         IKlinikSaatServisi saatServisi)
     {
         _uygunlukServisi = uygunlukServisi;
+        _randevuServisi = randevuServisi;
         _asiServisi = asiServisi;
         _saatServisi = saatServisi;
     }
@@ -216,6 +225,130 @@ public sealed class MaviIzMcpAraclari
         });
     }
 
+    /// <summary>
+    /// Oturumdaki doğrulanmış üye adına ortak randevu servisini kullanarak <c>Bekliyor</c>
+    /// durumunda yeni bir randevu oluşturur.
+    /// </summary>
+    /// <remarks>
+    /// İnce giriş noktası mimarisi:
+    /// Bu yazma aracı iş kurallarını asla kopyalamayan ince bir giriş noktasıdır. Yalnızca
+    /// parametrelerin temel sözdizimini (pozitif kimlikler ve saat dilimli ISO 8601 başlangıç
+    /// biçimi) doğrular; kullanıcı kimliğini parametre olarak almaz, bunun yerine <c>/mcp</c>
+    /// uç noktasında <c>Authorization: Bearer</c> başlığıyla doğrulanmış kimliği kullanan
+    /// ortak randevu servisine doğrudan devreder.
+    /// </remarks>
+    [McpServerTool(Name = "randevu_olustur", ReadOnly = false, Destructive = false, Idempotent = false)]
+    [Description("Oturumdaki üyenin evcil hayvanı için uygun bir hizmet, hekim ve başlangıç saatine Bekliyor durumunda yeni randevu oluşturur. Başarıda randevuId ve durumu, çakışmada nedenini açıklayan araç hatası döndürür.")]
+    public async Task<CallToolResult> RandevuOlusturAsync(
+        [Description("Randevu alınacak, oturumdaki üyeye ait evcil hayvanın kimliği.")]
+        int hayvanId,
+        [Description("Talep edilen klinik hizmetinin kimliği (ör. 1).")]
+        int hizmetId,
+        [Description("uygun_saatler çıktısından seçilen yetkin veteriner hekim kimliği.")]
+        int hekimId,
+        [Description("uygun_saatler aracından seçilen, saat dilimi içeren ISO 8601 başlangıç zamanı (ör. 2026-12-21T10:30:00+03:00).")]
+        string baslangic,
+        CancellationToken iptal = default)
+    {
+        if (hayvanId <= 0)
+        {
+            return HataSonucu("Geçerli ve pozitif bir hayvan kimliği (hayvanId) belirtilmelidir.", "GecersizGirdi");
+        }
+
+        if (hizmetId <= 0)
+        {
+            return HataSonucu("Geçerli ve pozitif bir hizmet kimliği (hizmetId) belirtilmelidir.", "GecersizGirdi");
+        }
+
+        if (hekimId <= 0)
+        {
+            return HataSonucu("Geçerli ve pozitif bir hekim kimliği (hekimId) belirtilmelidir.", "GecersizGirdi");
+        }
+
+        var temizBaslangic = (baslangic ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(temizBaslangic) ||
+            !SaatDilimiSonEkiDeseni.IsMatch(temizBaslangic) ||
+            !DateTimeOffset.TryParse(
+                temizBaslangic,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.RoundtripKind,
+                out var baslangicOffset))
+        {
+            return HataSonucu(
+                "Başlangıç zamanı saat dilimi içeren geçerli bir ISO 8601 değeri olmalıdır (ör. 2026-12-21T10:30:00+03:00).",
+                "GecersizGirdi");
+        }
+
+        var yerelBaslangic = _saatServisi.UtcDenYereleCevir(baslangicOffset.UtcDateTime);
+        if (yerelBaslangic.Second != 0 || yerelBaslangic.Millisecond != 0)
+        {
+            return HataSonucu(
+                "Randevu başlangıç zamanı saniye içermemeli ve 15 dakikalık başlangıç adımlarına uymalıdır.",
+                "GecersizGirdi");
+        }
+
+        // Ortak P09 randevu servisi bağlantısı:
+        // MVC (RandevularimController) ve REST API (RandevularApiController) da bire bir aynı
+        // IRandevuServisi.RandevuOlusturAsync kuralını çağırır. Hayvan sahipliği (SahipId)
+        // oturumdaki bearer taleplerinden doğrulanır; ücret ve süre güncel hizmetten sunucuda
+        // hesaplanır; uygunluk denetimi ve yazma işlemi aynı SQLite BEGIN IMMEDIATE yazma kilidi
+        // altında çalıştığından MCP üzerinden alınan randevu web/REST randevularıyla çakışamaz.
+        var sonuc = await _randevuServisi.RandevuOlusturAsync(
+            new RandevuOlusturmaIstegi(
+                hayvanId,
+                hizmetId,
+                hekimId,
+                DateOnly.FromDateTime(yerelBaslangic),
+                TimeOnly.FromDateTime(yerelBaslangic)),
+            iptal);
+
+        // Başarı ve araç hatası üretimi:
+        // Servisten dönen IslemSonucu nesnesi başarısızsa (ör. Cakisma: başka oturum/kanal aynı
+        // veya örtüşen saati doldurduysa, ya da hayvan bulunamadıysa/yetkisizse) IsError = true
+        // ile gerçek servis açıklamasını ve hata nedenini içeren bir MCP araç hatası döndürülür.
+        if (!sonuc.BasariliMi || sonuc.Veri is null)
+        {
+            var neden = sonuc.Durum switch
+            {
+                IslemDurumu.Cakisma => "Cakisma",
+                IslemDurumu.Bulunamadi => "Bulunamadi",
+                IslemDurumu.Yetkisiz => "Yetkisiz",
+                _ => "GecersizGirdi"
+            };
+
+            return HataSonucu(sonuc.HataMesaji ?? "Randevu oluşturulamadı.", neden);
+        }
+
+        // İşlem başarılıysa yeni oluşturulan kaydın gerçek veritabanı kimliği (randevuId),
+        // Bekliyor durumu ve sunucuda sabitlenen zaman/ücret alanları IsError = false ile döndürülür;
+        // aynı kimlik REST (/api/randevular/{id}) ve MVC (/Randevularim/Detay/{id}) ile bire bir eşleşir.
+        var detay = sonuc.Veri;
+        var detayBaslangicIso = _saatServisi.UtcDenYerelOffseteCevir(detay.BaslangicUtc)
+            .ToString("O", CultureInfo.InvariantCulture);
+        var detayBitisIso = _saatServisi.UtcDenYerelOffseteCevir(detay.BitisUtc)
+            .ToString("O", CultureInfo.InvariantCulture);
+
+        return BasariliSonuc(new
+        {
+            randevuId = detay.Id,
+            durum = RandevuDurumuYardimcisi.TurkceEtiket(detay.Durum),
+            hayvanId = detay.EvcilHayvanId,
+            hayvanAdi = detay.EvcilHayvanAdi,
+            hizmetId = detay.HizmetId,
+            hizmetAdi = detay.HizmetAdi,
+            hekimId = detay.VeterinerId,
+            hekimAdSoyad = detay.VeterinerAdSoyad,
+            tarih = detay.KlinikYerelTarihi.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            baslangic = detayBaslangicIso,
+            bitis = detayBitisIso,
+            saatAraligi = $"{detay.BaslangicSaati:HH\\:mm}–{detay.BitisSaati:HH\\:mm}",
+            saatDilimi = _saatServisi.SaatDilimiKimligi,
+            sureDakika = detay.GecerliSureDakika,
+            ucretKurus = detay.GecerliUcretKurus,
+            ucretTlMetni = ParaBirimiDonusturucu.KurustanTlMetnine(detay.GecerliUcretKurus)
+        });
+    }
+
     private static CallToolResult BasariliSonuc(object veri) => new()
     {
         IsError = false,
@@ -228,15 +361,22 @@ public sealed class MaviIzMcpAraclari
         ]
     };
 
-    private static CallToolResult HataSonucu(string hataMesaji) => new()
+    private static CallToolResult HataSonucu(string hataMesaji, string? neden = null)
     {
-        IsError = true,
-        Content =
-        [
-            new TextContentBlock
-            {
-                Text = JsonSerializer.Serialize(new { hata = hataMesaji }, TurkceJsonSecenekleri)
-            }
-        ]
-    };
+        object payload = neden is null
+            ? new { hata = hataMesaji }
+            : new { hata = hataMesaji, neden };
+
+        return new CallToolResult
+        {
+            IsError = true,
+            Content =
+            [
+                new TextContentBlock
+                {
+                    Text = JsonSerializer.Serialize(payload, TurkceJsonSecenekleri)
+                }
+            ]
+        };
+    }
 }

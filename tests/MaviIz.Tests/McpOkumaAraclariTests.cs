@@ -482,9 +482,10 @@ public class McpOkumaAraclariTests
         await using var mcpIstemci = await YetkiliMcpIstemcisiOlusturAsync(fabrika, uye1Token);
 
         var araclar = await mcpIstemci.ListToolsAsync();
-        Assert.Equal(2, araclar.Count);
+        Assert.Equal(3, araclar.Count);
         Assert.Contains(araclar, a => a.Name == "uygun_saatler" && !string.IsNullOrWhiteSpace(a.Description));
         Assert.Contains(araclar, a => a.Name == "asi_takvimi" && !string.IsNullOrWhiteSpace(a.Description));
+        Assert.Contains(araclar, a => a.Name == "randevu_olustur" && !string.IsNullOrWhiteSpace(a.Description));
 
         var saatSonucu = await mcpIstemci.CallToolAsync(
             "uygun_saatler",

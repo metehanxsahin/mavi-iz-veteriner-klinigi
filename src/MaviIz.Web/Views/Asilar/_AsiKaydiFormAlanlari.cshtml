@@ -8,9 +8,11 @@
 
 @*
     Aşı Kaydı Ortak Form Alanları:
-    - UygulamaTarihi fiili aşı işlemini gösterir ve klinik bugünü (max) ötesine geçemez.
-    - SonrakiDozTarihi isteğe bağlıdır; tek dozluk aşılarda boş bırakılır, girildiğinde
-      uygulama tarihinden kesinlikle sonraki bir tarih olmalıdır (tarihsonra kuralı).
+    - UygulamaTarihi fiili aşı işlemini gösterir; tarayıcıda max + data-val-gelecekteolamaz,
+      sunucuda ise AsiKaydiServisi tarafından klinik bugünü ötesi için reddedilir.
+    - SonrakiDozTarihi isteğe bağlıdır; tek dozluk aşılarda boş bırakılır, girildiğinde hem
+      istemcide (data-val-tarihsonra) hem sunucu AsiKaydiFormViewModel.Validate içinde
+      uygulama tarihinden kesinlikle sonraki bir tarih olmalıdır.
 *@
 <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
 

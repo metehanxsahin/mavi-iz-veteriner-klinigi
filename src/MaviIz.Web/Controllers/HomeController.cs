@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using MaviIz.Web.Models;
+using MaviIz.Web.Security;
 
 namespace MaviIz.Web.Controllers;
 
@@ -24,6 +25,10 @@ public class HomeController : Controller
     [HttpGet]
     public IActionResult Index()
     {
+        var oturumAcikMi = User.Identity?.IsAuthenticated == true;
+        var aktifRolEtiketi = oturumAcikMi ? AktifRolEtiketiniCoz() : null;
+        var hizliIslemler = oturumAcikMi ? RolHizliIslemleriniOlustur() : [];
+
         // Model-görünüm ilişkisi: Denetleyici sayfanın ihtiyaç duyduğu veriyi tip güvenli
         // AnaSayfaViewModel içinde toplar; View(model) çağrısı bu nesneyi Views/Home/Index.cshtml
         // şablonundaki @Model özelliğine bağlar ve ortak _Layout.cshtml düzeniyle birleştirir.
@@ -33,6 +38,10 @@ public class HomeController : Controller
             SistemBasligi = "Randevu ve Hasta Takip Sistemi",
             KisaAciklama = "Evcil hayvanlarınızın muayene, aşı takvimi ve hekim randevularını tek merkezden, çakışmasız ve güvenli biçimde takip edin.",
             CalismaSaatleriOzeti = "Hafta içi 09.00–12.00 · 13.00–17.00",
+            OturumAcikMi = oturumAcikMi,
+            KullaniciAdi = oturumAcikMi ? User.Identity?.Name : null,
+            AktifRolEtiketi = aktifRolEtiketi,
+            HizliIslemler = hizliIslemler,
             OneCikanHizmetler =
             [
                 new HizmetTanitimOgesi(
@@ -51,6 +60,137 @@ public class HomeController : Controller
         };
 
         return View(model);
+    }
+
+    private string? AktifRolEtiketiniCoz()
+    {
+        if (User.IsInRole(Roller.Admin))
+        {
+            return Roller.Admin;
+        }
+
+        if (User.IsInRole(Roller.Veteriner))
+        {
+            return Roller.Veteriner;
+        }
+
+        return User.IsInRole(Roller.Uye) ? Roller.Uye : null;
+    }
+
+    // Giriş yaptıktan sonra kullanıcının rolüne göre en sık yapacağı işlemleri
+    // veritabanına ek yük getirmeden oturum rollerinden üretir; son erişim denetimi
+    // hedef denetleyicilerdeki [Authorize] ve servis katmanında yine uygulanır.
+    private IReadOnlyList<HizliIslemOgesi> RolHizliIslemleriniOlustur()
+    {
+        var islemler = new List<HizliIslemOgesi>();
+
+        if (User.IsInRole(Roller.Admin))
+        {
+            islemler.Add(new HizliIslemOgesi(
+                "Yönetim Paneli",
+                "Klinik özeti, ilk kurulum durumu ve tüm yönetim modüllerine tek merkezden erişin.",
+                "Admin",
+                "Index",
+                "Panele Git",
+                BirincilMi: true));
+            islemler.Add(new HizliIslemOgesi(
+                "Klinik Saatleri",
+                "Kliniğin açık çalışma aralıklarını, öğle arasını ve kapalı günlerini düzenleyin.",
+                "Admin",
+                "Klinik",
+                "Saatleri Düzenle"));
+            islemler.Add(new HizliIslemOgesi(
+                "Hizmet Yönetimi",
+                "Muayene ve aşı hizmetlerinin dakika süresini ve TL ücret tarifesini yönetin.",
+                "AdminHizmetler",
+                "Index",
+                "Hizmetleri Yönet"));
+            islemler.Add(new HizliIslemOgesi(
+                "Veteriner Hekimler",
+                "Hekim profillerini hesaplara bağlayın, uzmanlık ve müsaitlik aralıklarını tanımlayın.",
+                "AdminVeterinerler",
+                "Index",
+                "Hekimleri Yönet"));
+            islemler.Add(new HizliIslemOgesi(
+                "Randevu Onayları",
+                "Klinikteki bekleyen randevuları onaylayın veya reddederek saatleri serbest bırakın.",
+                "AdminRandevular",
+                "Index",
+                "Randevuları Gör"));
+            islemler.Add(new HizliIslemOgesi(
+                "Hizmet Ciro Raporları",
+                "Tamamlanan randevuların hizmet bazlı adet ve kuruş/TL ciro dökümünü inceleyin.",
+                "AdminRaporlar",
+                "Index",
+                "Raporu Aç"));
+        }
+
+        if (User.IsInRole(Roller.Veteriner))
+        {
+            islemler.Add(new HizliIslemOgesi(
+                "Bekleyen Randevularım",
+                "Size atanan bekleyen randevuları hızla inceleyip onaylayın veya reddedin.",
+                "Veteriner",
+                "Index",
+                "Bekleyenleri Aç",
+                BirincilMi: true,
+                DurumParametresi: "Bekliyor"));
+            islemler.Add(new HizliIslemOgesi(
+                "Veteriner Paneli",
+                "Tüm randevularınızı görüntüleyin, onaylı muayeneleri tamamlayıp klinik not yazın.",
+                "Veteriner",
+                "Index",
+                "Paneline Git"));
+            islemler.Add(new HizliIslemOgesi(
+                "Aşı Kayıtları",
+                "Tamamlanan muayenelerinize ait hastaların aşı geçmişini ve yaklaşan dozlarını yönetin.",
+                "Asilar",
+                "Index",
+                "Aşıları Gör"));
+            islemler.Add(new HizliIslemOgesi(
+                "Yeni Aşı Kaydı",
+                "Muayenesini tamamladığınız bir evcil hayvan için yeni aşı dozu ve rapel tarihi ekleyin.",
+                "Asilar",
+                "Olustur",
+                "Aşı Kaydı Ekle"));
+        }
+
+        if (User.IsInRole(Roller.Uye))
+        {
+            islemler.Add(new HizliIslemOgesi(
+                "Yeni Randevu Al",
+                "Evcil hayvanınız için hizmet süresine uygun hekim ve boş saat seçerek randevu oluşturun.",
+                "Randevularim",
+                "Olustur",
+                "Randevu Al",
+                BirincilMi: true));
+            islemler.Add(new HizliIslemOgesi(
+                "Hayvanlarım",
+                "Kayıtlı evcil hayvanlarınızın muayene notlarını, aşı takvimini ve kilosunu yönetin.",
+                "Hayvanlarim",
+                "Index",
+                "Hayvanlarımı Gör"));
+            islemler.Add(new HizliIslemOgesi(
+                "Yeni Hayvan Ekle",
+                "Ad, tür, ırk, doğum tarihi ve kilo (ör. 4,5 kg) bilgileriyle yeni dostunuzu kaydedin.",
+                "Hayvanlarim",
+                "Olustur",
+                "Hayvan Ekle"));
+            islemler.Add(new HizliIslemOgesi(
+                "Randevularım",
+                "Oluşturduğunuz randevuların onay durumunu takip edin, bekleyenleri taşıyın veya silin.",
+                "Randevularim",
+                "Index",
+                "Randevularımı Gör"));
+            islemler.Add(new HizliIslemOgesi(
+                "API / MCP Belirteci",
+                "Yapay zekâ asistanı veya REST istemcisi için 30 dakikalık kişisel erişim belirteci üretin.",
+                "Hesap",
+                "ErisimBelirteci",
+                "Belirteç Al"));
+        }
+
+        return islemler;
     }
 
     /// <summary>

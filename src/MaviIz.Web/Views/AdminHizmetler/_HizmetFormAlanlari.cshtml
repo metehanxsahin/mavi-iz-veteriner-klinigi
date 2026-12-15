@@ -22,15 +22,19 @@
 <div class="row g-3 mb-3">
     <div class="col-sm-6">
         <label asp-for="SureDakika" class="form-label fw-medium"></label>
-        <input asp-for="SureDakika" type="number" min="1" max="480" class="form-control" />
+        @* Pozitif dakika doğrulaması hem tarayıcıda (min="1", Range) hem sunucuda HizmetYonetimServisi içinde yapılır. *@
+        <input asp-for="SureDakika" type="number" min="1" max="480" class="form-control"
+               data-val-number="Hizmet süresi geçerli bir tam sayı olmalıdır." />
         <div class="form-text">Pozitif dakika değeri (ör. 30 veya 15).</div>
         <span asp-validation-for="SureDakika" class="text-danger small"></span>
     </div>
     <div class="col-sm-6">
         <label asp-for="UcretTl" class="form-label fw-medium"></label>
-        @* Formda TL cinsinden metin alınır; kuruş dönüşümü sunucuda ParaBirimiDonusturucu ile yapılır. *@
-        <input asp-for="UcretTl" type="text" inputmode="decimal" class="form-control" placeholder="ör. 600 veya 350,50" />
-        <div class="form-text">Sıfır veya pozitif TL tutarı; kuruşa sunucuda çevrilir.</div>
+        @* Formda TL cinsinden metin alınır; tarayıcıda data-val-ucrettl ile kontrol edilir,
+           kuruş dönüşümü ve kesin aralık doğrulaması sunucuda ParaBirimiDonusturucu ile tek noktada yapılır. *@
+        <input asp-for="UcretTl" type="text" inputmode="decimal" class="form-control" placeholder="ör. 600 veya 350,50"
+               data-val-ucrettl="Ücret sıfır veya daha büyük, en fazla iki ondalıklı geçerli bir TL tutarı olmalıdır (ör. 350,50)." />
+        <div class="form-text">Sıfır veya pozitif TL tutarı (ör. 350,50); kuruşa sunucuda çevrilir.</div>
         <span asp-validation-for="UcretTl" class="text-danger small"></span>
     </div>
 </div>

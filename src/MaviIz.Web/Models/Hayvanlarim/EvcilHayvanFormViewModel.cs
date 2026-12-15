@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MaviIz.Web.Services;
 
 namespace MaviIz.Web.Models.Hayvanlarim;
 
@@ -9,8 +10,15 @@ namespace MaviIz.Web.Models.Hayvanlarim;
 /// Güvenlik kararı: Bu model üzerinde bilerek <c>SahipId</c> özelliği tanımlanmamıştır.
 /// Böylece ASP.NET Core model bağlayıcısı tarayıcıdan sahte bir sahip kimliği gelse bile
 /// bağlayamaz (over-posting koruması); sahiplik bilgisi her zaman sunucudaki oturumdan alınır.
+///
+/// 4,5 kg veri aktarımı: Form alanından metin (<see cref="string"/>) olarak gelen <c>"4,5"</c>
+/// değeri tarayıcıda <c>site.js</c> içindeki <c>pozitifkilo</c> kuralıyla denetlendikten sonra
+/// HTTP POST gövdesiyle bu modele bağlanır; <see cref="Validate"/> metodu ve
+/// <see cref="EvcilHayvanServisi.TryKiloMetnindenCevir"/> virgülü noktaya çevirip
+/// <c>InvariantCulture</c> üzerinden <c>4.5m</c> değerine dönüştürür. Negatif veya sıfır değerler
+/// JavaScript kapalı olsa bile sunucu <c>ModelState</c> aşamasında kesin olarak reddedilir.
 /// </remarks>
-public class EvcilHayvanFormViewModel
+public class EvcilHayvanFormViewModel : IValidatableObject
 {
     /// <summary>Düzenleme işleminde hedef hayvanın birincil anahtarı; yeni kayıtta <c>null</c> olur.</summary>
     public int? Id { get; set; }
@@ -48,4 +56,19 @@ public class EvcilHayvanFormViewModel
         ErrorMessage = "Kilo sıfırdan büyük, en fazla iki ondalık basamaklı geçerli bir sayı olmalıdır (ör. 4,5).")]
     [Display(Name = "Kilo (kg)")]
     public string KiloKg { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Sunucu tarafında JavaScript'ten bağımsız olarak kilo aralığını (0 &lt; kilo &lt;= 500)
+    /// ve geçerli sayısal dönüşümü <see cref="ModelState"/> aşamasında kesin olarak doğrular.
+    /// </summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!string.IsNullOrWhiteSpace(KiloKg) &&
+            !EvcilHayvanServisi.TryKiloMetnindenCevir(KiloKg, out _, out var hataMesaji))
+        {
+            yield return new ValidationResult(
+                hataMesaji ?? "Kilo sıfırdan büyük olmalıdır (ör. 4,5).",
+                [nameof(KiloKg)]);
+        }
+    }
 }

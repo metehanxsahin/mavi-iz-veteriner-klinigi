@@ -2,8 +2,10 @@
 
 @*
     Ortak Veteriner Profil Alanları Kısmi Görünümü:
-    Ad soyad, unvan, biyografi, mevcut/yeni uzmanlık alanları ve hekimin verebildiği
-    hizmet onay kutularını Olustur ve Duzenle formlarında ortak olarak sunar.
+    Ad soyad (2–120 karakter), unvan, biyografi, mevcut/yeni uzmanlık alanları ve hekimin
+    verebildiği hizmet onay kutularını Olustur ve Duzenle formlarında ortak olarak sunar.
+    İstemci doğrulaması asp-validation-for alanlarında, kesin profil/hesap doğrulaması ise
+    sunucuda VeterinerYonetimServisi içinde yapılır.
 *@
 <div class="mb-3">
     <label asp-for="AdSoyad" class="form-label fw-medium"></label>

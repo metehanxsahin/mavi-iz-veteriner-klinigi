@@ -150,7 +150,25 @@ builder.Services.AddScoped<IHizmetRaporServisi, HizmetRaporServisi>();
 builder.Services.AddHostedService<KimlikBaslangicHizmeti>();
 
 // MVC denetleyicilerini (Controller) ve Razor görünümlerini (View) uygulama konteynerine ekler.
-builder.Services.AddControllersWithViews();
+// Kritik karar: Tarayıcıda JavaScript kapalıyken veya doğrudan HTTP isteği geldiğinde ASP.NET Core
+// model bağlayıcısının üreteceği sayı/tarih dönüştürme hataları varsayılan olarak İngilizce gelir
+// ("The value '...' is not valid..."). ModelBindingMessageProvider burada Türkçeleştirilerek sunucu
+// tarafında her koşulda anlaşılır Türkçe alan hataları üretilmesi sağlanır.
+builder.Services.AddControllersWithViews(options =>
+{
+    var mesaj = options.ModelBindingMessageProvider;
+    mesaj.SetValueMustBeANumberAccessor(_ => "Bu alan geçerli bir sayı olmalıdır.");
+    mesaj.SetNonPropertyValueMustBeANumberAccessor(() => "Girilen değer geçerli bir sayı olmalıdır.");
+    mesaj.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri {alan} alanı için geçerli değil.");
+    mesaj.SetNonPropertyAttemptedValueIsInvalidAccessor(deger => $"'{deger}' değeri bu alan için geçerli değil.");
+    mesaj.SetValueIsInvalidAccessor(deger => $"'{deger}' değeri geçerli değil.");
+    mesaj.SetUnknownValueIsInvalidAccessor(alan => $"{alan} alanı için girilen değer geçersiz.");
+    mesaj.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Girilen değer geçersiz.");
+    mesaj.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
+    mesaj.SetMissingBindRequiredValueAccessor(alan => $"{alan} alanı zorunludur.");
+    mesaj.SetMissingKeyOrValueAccessor(() => "Bu alan zorunludur.");
+    mesaj.SetMissingRequestBodyRequiredValueAccessor(() => "İstek gövdesi boş olamaz.");
+});
 
 // MCP SUNUCUSU VE STREAMABLE HTTP TAŞIMA KAYDI:
 // ModelContextProtocol.AspNetCore (2.4.1) paketiyle aynı Web uygulaması içinde MCP sunucusu açılır.

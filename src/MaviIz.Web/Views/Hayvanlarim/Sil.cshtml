@@ -10,7 +10,7 @@
 *@
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6">
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm maviiz-silme-karti">
             <div class="card-body p-4">
                 <h1 class="h4 fw-bold text-danger mb-2">Evcil Hayvanı Sil</h1>
                 <p class="small text-secondary mb-3">
@@ -50,7 +50,7 @@
                     kayıt veritabanından yeniden (h.Id == hayvanId && h.SahipId == sahipId) koşuluyla
                     aranır. Böylece ağ isteğindeki id değiştirilse bile başkasının hayvanı asla silinmez.
                 *@
-                <form asp-controller="Hayvanlarim" asp-action="Sil" asp-route-id="@Model.Hayvan.Id" method="post" class="d-flex gap-2">
+                <form asp-controller="Hayvanlarim" asp-action="Sil" asp-route-id="@Model.Hayvan.Id" method="post" class="d-flex flex-wrap gap-2">
                     <button type="submit" class="btn btn-danger btn-sm fw-semibold">Silmeyi Onayla</button>
                     <a class="btn btn-outline-secondary btn-sm" asp-controller="Hayvanlarim" asp-action="Index">Vazgeç</a>
                 </form>

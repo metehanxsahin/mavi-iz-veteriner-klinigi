@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using MaviIz.Web.Services;
 
 namespace MaviIz.Web.Models.Admin;
 
@@ -7,9 +8,9 @@ namespace MaviIz.Web.Models.Admin;
 /// </summary>
 /// <remarks>
 /// Kullanıcı formda ücreti TL olarak (<see cref="UcretTl"/>) girer; kuruş dönüşümü
-/// sunucuda tek nokta olan <see cref="Services.ParaBirimiDonusturucu"/> üzerinden yapılır.
+/// sunucuda tek nokta olan <see cref="ParaBirimiDonusturucu"/> üzerinden yapılır.
 /// </remarks>
-public sealed class HizmetFormViewModel
+public sealed class HizmetFormViewModel : IValidatableObject
 {
     /// <summary>Düzenleme işleminde güncellenecek hizmetin kimliği.</summary>
     public int Id { get; set; }
@@ -40,4 +41,19 @@ public sealed class HizmetFormViewModel
     /// <summary>Hizmetin yeni randevularda seçilebilir olup olmadığını belirtir.</summary>
     [Display(Name = "Yeni randevularda aktif")]
     public bool AktifMi { get; set; } = true;
+
+    /// <summary>
+    /// JavaScript kapalıyken veya doğrudan HTTP isteğinde TL tutarının sıfır ya da pozitif
+    /// kuruşa çevrilebildiğini sunucu <c>ModelState</c> düzeyinde kesin olarak doğrular.
+    /// </summary>
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (!string.IsNullOrWhiteSpace(UcretTl) &&
+            !ParaBirimiDonusturucu.TryTlMetnindenKurusaCevir(UcretTl, out _, out var hataMesaji))
+        {
+            yield return new ValidationResult(
+                hataMesaji ?? "Ücret sıfır veya daha büyük, en fazla iki ondalıklı geçerli bir TL tutarı olmalıdır (ör. 350,50).",
+                [nameof(UcretTl)]);
+        }
+    }
 }

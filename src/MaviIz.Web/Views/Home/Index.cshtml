@@ -26,10 +26,72 @@
                     MVC web ekranları, REST API ve MCP sunucusu aynı iş kurallarını paylaşır; randevu uygunluğu,
                     muayene geçmişi ve yaklaşan aşı dozları her kanalda tutarlı kalır.
                 </p>
+                @if (!Model.OturumAcikMi)
+                {
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <a class="btn btn-primary btn-sm fw-semibold" asp-controller="Hesap" asp-action="Giris">Giriş Yap</a>
+                        <a class="btn btn-outline-primary btn-sm fw-semibold" asp-controller="Hesap" asp-action="Kayit">Üye Ol</a>
+                    </div>
+                }
             </div>
         </div>
     </div>
 </section>
+
+@*
+    Rol Bazlı Hızlı Erişim Bölümü:
+    Kullanıcı giriş yaptıktan sonra üst menüde aramadan kendi rolünün (Admin, Veteriner veya Üye)
+    en sık kullandığı ekranlara doğrudan ana sayfadan tek tıkla erişir.
+*@
+@if (Model.OturumAcikMi && Model.HizliIslemler.Count > 0)
+{
+    <section aria-labelledby="hizliIslemlerBaslik" class="maviiz-hizli-erisim mb-4">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <div>
+                <h2 id="hizliIslemlerBaslik" class="h4 fw-bold mb-0">Hızlı İşlemleriniz</h2>
+                <p class="text-secondary small mb-0">
+                    Hoş geldiniz, <strong>@Model.KullaniciAdi</strong>
+                </p>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Model.AktifRolEtiketi))
+            {
+                <span class="badge text-bg-primary px-3 py-2 align-self-start align-self-sm-center">
+                    Etkin Rol: @Model.AktifRolEtiketi
+                </span>
+            }
+        </div>
+        <div class="row g-3">
+            @foreach (var islem in Model.HizliIslemler)
+            {
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <article class="card h-100 border-0 shadow-sm maviiz-card maviiz-hizli-kart">
+                        <div class="card-body d-flex flex-column">
+                            <h3 class="h6 fw-bold mb-2">@islem.Baslik</h3>
+                            <p class="small text-secondary flex-grow-1 mb-3">@islem.Aciklama</p>
+                            @if (!string.IsNullOrWhiteSpace(islem.DurumParametresi))
+                            {
+                                <a class="btn @(islem.BirincilMi ? "btn-primary" : "btn-outline-primary") btn-sm align-self-start fw-semibold"
+                                   asp-controller="@islem.Controller"
+                                   asp-action="@islem.Action"
+                                   asp-route-durum="@islem.DurumParametresi">
+                                    @islem.DugmeMetni
+                                </a>
+                            }
+                            else
+                            {
+                                <a class="btn @(islem.BirincilMi ? "btn-primary" : "btn-outline-primary") btn-sm align-self-start fw-semibold"
+                                   asp-controller="@islem.Controller"
+                                   asp-action="@islem.Action">
+                                    @islem.DugmeMetni
+                                </a>
+                            }
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+    </section>
+}
 
 <section aria-labelledby="hizmetlerBaslik" class="mb-4">
     <div class="d-flex justify-content-between align-items-center mb-3">

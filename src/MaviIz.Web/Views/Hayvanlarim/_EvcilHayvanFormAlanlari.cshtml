@@ -51,13 +51,24 @@
     </div>
     <div class="col-md-6">
         <label asp-for="KiloKg" class="form-label fw-semibold"></label>
+        @*
+            4,5 kg Girişinin Arayüzden Sunucuya Aktarımı ve Doğrulama Katmanları:
+            1) Kullanıcı tarayıcıya "4,5" (veya "4.5") girdiğinde metin alanı (type="text") tarayıcının
+               yerel sayı kısıtına takılmadan değeri taşır; jQuery Validate üzerindeki data-val-pozitifkilo
+               kuralı (site.js) virgülü noktaya çevirip > 0 kontrolü yapar. Negatif ("-4,5") veya sıfır
+               ("0") girişi daha sunucuya istek atılmadan kırmızı hata mesajıyla durdurulur.
+            2) Tarayıcıda JavaScript kapalı olsa bile POST isteği EvcilHayvanFormViewModel.Validate ve
+               EvcilHayvanServisi.TryKiloMetnindenCevir üzerinden virgülü noktaya normalize ederek
+               "4,5" -> 4.5m olarak kaydeder; negatif/geçersiz kiloyu ModelState üzerinden Türkçe hatayla reddeder.
+        *@
         <input asp-for="KiloKg"
                type="text"
                inputmode="decimal"
                class="form-control"
                placeholder="Örn. 4,5"
+               aria-describedby="kiloYardimMetni"
                data-val-pozitifkilo="Kilo sıfırdan büyük olmalıdır (ör. 4,5)." />
-        <div class="form-text">Ondalık için virgül (4,5) veya nokta (4.5) kullanabilirsiniz.</div>
+        <div id="kiloYardimMetni" class="form-text">Ondalık için virgül (4,5) veya nokta (4.5) kullanabilirsiniz.</div>
         <span asp-validation-for="KiloKg" class="text-danger small"></span>
     </div>
 </div>

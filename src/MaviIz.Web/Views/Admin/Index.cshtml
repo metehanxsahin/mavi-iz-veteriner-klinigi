@@ -63,7 +63,7 @@
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-3">
+    <div class="col-sm-6 col-xl-3">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body d-flex flex-column">
                 <h2 class="h5 fw-bold mb-2">Klinik ve Çalışma Saatleri</h2>
@@ -76,7 +76,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-sm-6 col-xl-3">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body d-flex flex-column">
                 <h2 class="h5 fw-bold mb-2">Hizmet Tanımları ve Ücretler</h2>
@@ -89,7 +89,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-sm-6 col-xl-3">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body d-flex flex-column">
                 <h2 class="h5 fw-bold mb-2">Veteriner Hekim Yönetimi</h2>
@@ -102,22 +102,24 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-sm-6 col-xl-3">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body d-flex flex-column">
                 <h2 class="h5 fw-bold mb-2">Randevu Onay ve Yönetimi</h2>
                 <p class="small text-secondary flex-grow-1">
                     Klinikteki tüm bekleyen randevuları inceleyin, onaylayın veya reddederek saat aralıklarını serbest bırakın.
                 </p>
-                <a class="btn btn-primary btn-sm align-self-start" asp-controller="AdminRandevular" asp-action="Index">
-                    Randevuları Yönet
-                </a>
-                <a class="btn btn-outline-primary btn-sm align-self-start mt-2" asp-controller="Asilar" asp-action="Index">
-                    Aşı Kayıtlarını Yönet
-                </a>
-                <a class="btn btn-outline-dark btn-sm align-self-start mt-2" asp-controller="AdminRaporlar" asp-action="Index">
-                    Hizmet ve Ciro Raporları
-                </a>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-primary btn-sm" asp-controller="AdminRandevular" asp-action="Index">
+                        Randevuları Yönet
+                    </a>
+                    <a class="btn btn-outline-primary btn-sm" asp-controller="Asilar" asp-action="Index">
+                        Aşı Kayıtları
+                    </a>
+                    <a class="btn btn-outline-dark btn-sm" asp-controller="AdminRaporlar" asp-action="Index">
+                        Ciro Raporları
+                    </a>
+                </div>
             </div>
         </div>
     </div>

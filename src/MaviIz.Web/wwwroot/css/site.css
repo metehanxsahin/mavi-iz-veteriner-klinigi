@@ -2,8 +2,15 @@
    Mavi İz Veteriner Kliniği - Projeye Özgü Stil Kuralları (site.css)
    ===================================================================== */
 
-/* 1. Temel tipografi ve sayfa yüksekliği:
+/* 1. Temel tipografi, tema renk değişkenleri ve sayfa yüksekliği:
    Dar ekranlarda okunabilirliği korurken alt bilginin içerikle çakışmasını önler. */
+:root {
+  --maviiz-ana-koyu: #0f4c81;
+  --maviiz-ana-acik: #1b6ec2;
+  --maviiz-yuzey: #f8fafc;
+  --maviiz-metin: #1e293b;
+}
+
 html {
   font-size: 14px;
   position: relative;
@@ -18,22 +25,23 @@ html {
 
 body {
   margin-bottom: 72px;
-  background-color: #f8fafc;
-  color: #1e293b;
+  background-color: var(--maviiz-yuzey);
+  color: var(--maviiz-metin);
 }
 
-/* 2. Mavi İz klinik kimlik renkleri ve gezinme çubuğu */
+/* 2. Mavi İz klinik kimlik renkleri ve gezinme/karşılama alanları:
+   Marka bütünlüğünü sağlamak için üst menü ve ana sayfa hero alanı ortak mavi geçiş kullanır. */
 .maviiz-navbar {
-  background: linear-gradient(90deg, #0f4c81 0%, #1b6ec2 100%);
+  background: linear-gradient(90deg, var(--maviiz-ana-koyu) 0%, var(--maviiz-ana-acik) 100%);
 }
 
 .maviiz-hero {
-  background: linear-gradient(135deg, #0f4c81 0%, #1d70b8 100%);
+  background: linear-gradient(135deg, var(--maviiz-ana-koyu) 0%, #1d70b8 100%);
   color: #ffffff;
 }
 
-/* 3. Kart etkileşimleri ve klavye odak halkası:
-   Form elemanları ve düğmelerde erişilebilir odak görünürlüğünü korur. */
+/* 3. Rol hızlı erişim kartları, kart etkileşimleri ve erişilebilir klavye odak halkası:
+   Ana sayfadaki rol kartlarına belirgin üst vurgu verir, klavyeyle gezinmede odağı görünür tutar. */
 .maviiz-card {
   transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
@@ -42,19 +50,71 @@ body {
   transform: translateY(-2px);
 }
 
+.maviiz-hizli-kart {
+  border-top: 3px solid var(--maviiz-ana-acik) !important;
+}
+
 .btn:focus,
 .btn:active:focus,
 .btn-link.nav-link:focus,
 .form-control:focus,
 .form-select:focus,
 .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem #ffffff, 0 0 0 0.25rem #1b6ec2;
+  box-shadow: 0 0 0 0.1rem #ffffff, 0 0 0 0.25rem var(--maviiz-ana-acik);
 }
 
-/* 4. Dar ekran (mobil) koruması:
-   Küçük ekranlarda iki satıra inen alt bilginin ana içerik üzerine binmesini engeller. */
+/* 4. Form doğrulama geri bildirimleri ve silme/boş liste durum bileşenleri:
+   - .validation-summary-valid: Hata yokken asp-validation-summary alert kutusunu gizleyerek boş
+     kırmızı uyarı bandı görünmesini engeller.
+   - .input-validation-error: Sunucu ModelState reddi sonrası dönen alanlara kırmızı çerçeve ekler.
+   - .maviiz-silme-karti ve .maviiz-bos-durum: Silme onayı ile boş liste ekranlarını standartlaştırır. */
+.validation-summary-valid {
+  display: none;
+}
+
+.validation-summary-errors ul {
+  margin-bottom: 0;
+  padding-left: 1.15rem;
+}
+
+.input-validation-error {
+  border-color: #dc3545;
+  background-color: #fff8f8;
+}
+
+.field-validation-error {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.maviiz-silme-karti {
+  border-top: 4px solid #dc3545 !important;
+}
+
+.maviiz-bos-durum {
+  border: 1px dashed #cbd5e1 !important;
+  background-color: #ffffff;
+}
+
+/* 5. Dar ekran (mobil <= 575.98px) duyarlılığı:
+   İki satıra inen alt bilginin içeriği kapatmasını engeller, dokunmatik randevu saat düğmelerini
+   hizalar ve yatay sayfa taşması yerine tablo içinde kaydırma sağlar. */
 @media (max-width: 575.98px) {
   body {
     margin-bottom: 96px;
+  }
+
+  .card-body.p-4 {
+    padding: 1.15rem !important;
+  }
+
+  .maviiz-slot-grubu .btn {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-height: 2.35rem;
+  }
+
+  .table-responsive > .table td,
+  .table-responsive > .table th {
+    font-size: 0.875rem;
   }
 }

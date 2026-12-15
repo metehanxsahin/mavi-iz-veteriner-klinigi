@@ -18,14 +18,39 @@ $(function () {
     });
 });
 
-// 2. İstemci tarafı özel doğrulama kuralları (jQuery Validate Unobtrusive):
+// 2. İstemci tarafı özel doğrulama kuralları ve Türkçe iletiler (jQuery Validate Unobtrusive):
 // _ValidationScriptsPartial yalnızca form sayfalarının altındaki Scripts bölümünde yüklendiği için
 // bu kayıtlar DOM hazır olduğunda çalıştırılır; böylece jQuery Validate eklentileri yüklendikten
-// hemen sonra ve form alanları taranmadan önce bağdaştırıcılar tanımlanmış olur.
+// hemen sonra ve form alanları taranmadan önce bağdaştırıcılar ile Türkçe iletiler tanımlanmış olur.
 $(function () {
     if (typeof jQuery === "undefined" || !$.validator || !$.validator.unobtrusive) {
         return;
     }
+
+    // Yerleşik jQuery Validate kurallarının tarayıcıda asla İngilizce kalmaması için Türkçe karşılıkları:
+    $.extend($.validator.messages, {
+        required: "Bu alan zorunludur.",
+        email: "Lütfen geçerli bir e-posta adresi girin.",
+        number: "Lütfen geçerli bir sayı girin.",
+        digits: "Lütfen yalnızca rakam girin.",
+        date: "Lütfen geçerli bir tarih girin.",
+        equalTo: "Girilen değerler birbiriyle eşleşmiyor.",
+        min: $.validator.format("Lütfen en az {0} değerini girin."),
+        max: $.validator.format("Lütfen en fazla {0} değerini girin."),
+        range: $.validator.format("Lütfen {0} ile {1} arasında bir değer girin."),
+        minlength: $.validator.format("Lütfen en az {0} karakter girin."),
+        maxlength: $.validator.format("Lütfen en fazla {0} karakter girin.")
+    });
+
+    // Geçersiz alanlarda Bootstrap 5 is-invalid vurgusunu dinamik olarak açıp kapatır.
+    $.validator.setDefaults({
+        highlight: function (eleman) {
+            $(eleman).addClass("is-invalid");
+        },
+        unhighlight: function (eleman) {
+            $(eleman).removeClass("is-invalid");
+        }
+    });
 
     // Çalışma aralığı bitiş saati doğrulaması (ör. 17:00–13:00 veya 09:00–09:00 reddedilir).
     $.validator.addMethod("saatsonra", function (deger, eleman, baslangicAlaniAdi) {
@@ -43,8 +68,11 @@ $(function () {
     });
     $.validator.unobtrusive.adapters.addSingleVal("saatsonra", "baslangic");
 
-    // Evcil hayvan kilo doğrulaması: Türkçe virgül (4,5) veya nokta (4.5) kabul edilir;
-    // 0, negatif veya 500 kg üstü değerler sunucuya gitmeden önce tarayıcıda durdurulur.
+    // Evcil hayvan kilo doğrulaması:
+    // Kullanıcı Türkçe biçimde "4,5" veya noktalı "4.5" girdiğinde virgül noktaya çevrilir ve
+    // pozitif sayı olduğu doğrulanır; "-4,5" veya "0" gibi geçersiz girişler gönderimi tarayıcıda
+    // durdurur. JavaScript kapalıysa aynı kontrol sunucudaki EvcilHayvanFormViewModel.Validate ve
+    // EvcilHayvanServisi.TryKiloMetnindenCevir tarafından kesin olarak yinelenir.
     $.validator.addMethod("pozitifkilo", function (deger) {
         if (!deger || !deger.trim()) {
             return true;
@@ -60,7 +88,23 @@ $(function () {
     });
     $.validator.unobtrusive.adapters.addBool("pozitifkilo");
 
-    // Doğum tarihi doğrulaması: klinik bugünü (yyyy-MM-dd) için gelecekte kalan tarihler engellenir.
+    // Hizmet TL ücreti doğrulaması: sıfır veya pozitif, en fazla iki ondalıklı Türkçe/noktalı giriş (ör. 350,50).
+    $.validator.addMethod("ucrettl", function (deger) {
+        if (!deger || !deger.trim()) {
+            return true;
+        }
+
+        const standart = deger.trim().replace(",", ".");
+        if (!/^\d+(\.\d{1,2})?$/.test(standart)) {
+            return false;
+        }
+
+        const sayi = Number(standart);
+        return !Number.isNaN(sayi) && sayi >= 0 && sayi <= 1000000;
+    });
+    $.validator.unobtrusive.adapters.addBool("ucrettl");
+
+    // Doğum / uygulama tarihi doğrulaması: klinik bugünü (yyyy-MM-dd) için gelecekte kalan tarihler engellenir.
     $.validator.addMethod("gelecekteolamaz", function (deger, eleman, enBuyukTarih) {
         if (!deger || !enBuyukTarih) {
             return true;
@@ -163,7 +207,8 @@ $(function () {
             if (!h.uygunSaatler || h.uygunSaatler.length === 0) {
                 blok.append($("<span>").addClass("small text-muted").text("Bu gün için uygun saati yok."));
             } else {
-                const grup = $("<div>").addClass("d-flex flex-wrap gap-1");
+                // Mobil genişlikte iki sütuna sığan dokunmatik saat düğmesi grubu (site.css: .maviiz-slot-grubu).
+                const grup = $("<div>").addClass("d-flex flex-wrap gap-1 maviiz-slot-grubu");
                 $.each(h.uygunSaatler, function (_, s) {
                     const seciliMi = String(seciliVetId) === String(h.veterinerId) && seciliSaat === s.baslangic;
                     const dugme = $("<button>")
@@ -233,6 +278,8 @@ $(function () {
         });
     }
 
+    // Olay dinleyicileri: Hizmet veya tarih seçimi değiştiğinde daha önce seçili saati temizleyip
+    // API'den yeni uygun saat listesini çeker; hekim seçimi değiştiğinde o hekimin saatlerini doldurur.
     hizmetSecimi.on("change", function () {
         uygunSaatleriGetirVeUygula(undefined, "");
     });
@@ -257,6 +304,8 @@ $(function () {
         }
     });
 
+    // Kalan uygun saat düğmelerinden birine tıklandığında gizli/açılır VeterinerId ve BaslangicSaati
+    // seçimlerini senkronize eder ve etkin düğme vurgusunu günceller.
     panel.on("click", "[data-randevu-slot='true']", function () {
         const dugme = $(this);
         const vetId = String(dugme.data("vet-id"));

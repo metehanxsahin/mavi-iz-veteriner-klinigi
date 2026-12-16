@@ -22,6 +22,157 @@ JSON standart gereği satır içi yorum kabul etmediğinden temel yapılandırma
 - **Kullanıcı Gizli Deposu (`dotnet user-secrets`):** [MaviIz.Web.csproj](src/MaviIz.Web/MaviIz.Web.csproj) içindeki `UserSecretsId` yalnız yerel gizli deposu eşlemesini tutar. Geliştirme ortamında ders yöneticisi hesabını ilk kez oluşturmak için gizli anahtar adları `DemoAdmin:Email` ve `DemoAdmin:Password` olarak ayarlanır; bu değerler Git geçmişine konmaz.
 - **MCP SDK ve Yerel HTTPS Bağlantısı:** [MaviIz.Web.csproj](src/MaviIz.Web/MaviIz.Web.csproj) içinde resmî `ModelContextProtocol.AspNetCore` paket sürümü `2.4.1` olarak sabitlenmiştir. MCP istemcileri (ör. MCP Inspector) `dotnet dev-certs https --check --trust` doğrulamasından sonra yerel HTTPS uç noktasına (`https://localhost:7292/mcp`, Streamable HTTP) `/Hesap/ErisimBelirteci` üzerinden üretilen kısa ömürlü `Authorization: Bearer <belirteç>` başlığıyla bağlanır.
 
+## Uygulama Ekranları, REST API ve MCP Gösterimleri
+
+Aşağıdaki ekran görüntüleri ve HTTP örnekleri; kişisel veri içermeyen örnek kayıtlarla (`Mavi İz Veteriner Kliniği`, **Genel Muayene** `30 dk / 600,00 TL`, **Aşı Uygulaması** `15 dk / 350,00 TL`, hekimler **Dr. Elif Demir** / **Dr. Mert Yılmaz**, hayvan sahibi **Ayşe Kaya** ve evcil hayvanları **Çakıl** ile **Zeytin**) yerel HTTPS üzerinde çalışan gerçek uygulamadan ve resmî **MCP Inspector (`v2.13.0`)** istemcisinden kimlik doğrulama başlıkları kapalıyken alınmıştır.
+
+### 1. MVC Uygulama Ekranları
+
+#### Admin Hizmetler Ekranı (`/Admin/Hizmetler`)
+
+![Admin Hizmet Yönetimi ekranında 15 dakikalık Aşı Uygulaması (350,00 TL) ve 30 dakikalık Genel Muayene (600,00 TL) tarifeleri](docs/gorseller/01-admin-hizmetler.png)
+
+- **Ekran / Örnek:** `AdminHizmetlerController.Index` — `Genel Muayene` (`30 dakika · 600,00 TL`) ve `Aşı Uygulaması` (`15 dakika · 350,00 TL`).
+- **Kanıt:** Yönetici tarafından tanımlanan süre (dakika) ve veritabanında tam sayı kuruş olarak tutulup arayüzde TL biçiminde gösterilen aktif hizmet tarifelerinin canlı MVC arayüzünde doğru listelendiğini kanıtlar.
+
+#### Üye Randevu Detayı (`/Randevularim/Detay/2` — Canlı MCP `randevuId: 2` Eşleşmesi)
+
+![Üye randevu detay ekranında Çakıl için 30 dakikalık Genel Muayene randevusu (Bekliyor, 21.12.2026 10:30–11:00, 600,00 TL)](docs/gorseller/02-uye-randevu-detay.png)
+
+- **Ekran / Örnek:** `RandevularimController.Detay` (`id = 2`) — **Çakıl** için **Genel Muayene** (`21.12.2026 · 10:30–11:00 · 30 dakika · 600,00 TL · Bekliyor`).
+- **Kanıt:** MCP `randevu_olustur` yazma aracının döndürdüğü `"randevuId": 2` kaydının aynı SQLite veritabanına yazıldığını ve üyenin MVC ekranında süre, ücret ve `Bekliyor` durumu sunucudan hesaplanmış biçimde bire bir açıldığını kanıtlar.
+
+#### Veteriner Muayene ve Onay Paneli (`/Veteriner`)
+
+![Veteriner Randevu Panelinde Dr. Elif Demir'e atanan bekleyen Çakıl ve Zeytin randevuları ile onay/ret düğmeleri ve tamamlanmış muayene notu rozeti](docs/gorseller/03-veteriner-muayene-onay.png)
+
+- **Ekran / Örnek:** `VeterinerController.Index` — **Dr. Elif Demir** oturumu (`Çakıl` `10:30–11:00` ve `Zeytin` `11:00–11:30` için `Bekliyor`; `Çakıl` `09:00–09:30` için `Tamamlandı` ve `Yazıldı`).
+- **Kanıt:** MCP ve REST üzerinden açılan yeni randevuların yalnızca atanmış veterinerin panelinde `Onayla` / `Reddet` aksiyonlarıyla göründüğünü, daha önce tamamlanan muayenede ise muayene notunun kaydedildiğini kanıtlar.
+
+#### Hayvan Detayı, Muayene Notu ve Aşı Geçmişi (`/Hayvanlarim/Detay/1`)
+
+![Çakıl detay ekranında 4,5 kg bilgisi, klinik geçmiş koruma uyarısı, tamamlanmış muayene notu ve 20.12.2026 tarihli yaklaşan Kuduz Aşısı dozu](docs/gorseller/04-asi-gecmisi.png)
+
+- **Ekran / Örnek:** `HayvanlarimController.Detay` (`id = 1`, **Çakıl** · `4,5 kg`) — tamamlanan muayene notu (*"Genel fiziksel muayene normal; ateş 38,4 °C..."*) ve **Kuduz Aşısı** (`01.12.2026`, sonraki doz `20.12.2026`).
+- **Kanıt:** Üyenin hayvanına ait kilo bilgisini, geçmiş muayene notunu, silme korumasını ve yaklaşan aşı dozu takvimini kendi oturumunda güvenle okuyabildiğini kanıtlar.
+
+### 2. Gerçek REST API İstek / Cevap Örnekleri
+
+#### Randevu Oluşturma (`POST /api/randevular`) — `201 Created` ve `Location` Başlığı
+
+Üyenin `/Hesap/ErisimBelirteci` üzerinden aldığı kısa ömürlü bearer belirteciyle gönderilen gerçek istek (**Zeytin** için `21.12.2026 11:00–11:30` **Genel Muayene**):
+
+```http
+POST /api/randevular HTTP/1.1
+Host: localhost:7299
+Authorization: Bearer <kisa-omurlu-belirtec>
+Content-Type: application/json
+
+{
+  "hayvanId": 2,
+  "hizmetId": 1,
+  "hekimId": 1,
+  "baslangic": "2026-12-21T11:00:00+03:00"
+}
+```
+
+Sunucunun döndürdüğü gerçek yanıt (`201 Created` yeni randevu kaynağının oluşturulduğunu, **`Location`** başlığı ise oluşturulan kaydın doğrudan okunabileceği REST uç adresini bildirir; `sureDakika`, `ucretKurus` ve `durum` istemciden alınmayıp sunucuda sabitlenir):
+
+```http
+HTTP/1.1 201 Created
+Location: https://localhost:7299/api/randevular/3
+Content-Type: application/json; charset=utf-8
+
+{
+  "id": 3,
+  "hayvanId": 2,
+  "hayvanAdi": "Zeytin",
+  "hayvanTur": "Köpek",
+  "hayvanIrk": "Golden Retriever",
+  "hizmetId": 1,
+  "hizmetAdi": "Genel Muayene",
+  "hekimId": 1,
+  "hekimAdSoyad": "Dr. Elif Demir",
+  "hekimUnvan": "Uzman Veteriner Hekim",
+  "tarih": "2026-12-21",
+  "baslangic": "2026-12-21T11:00:00.0000000+03:00",
+  "bitis": "2026-12-21T11:30:00.0000000+03:00",
+  "saatAraligi": "11:00–11:30",
+  "saatDilimi": "Europe/Istanbul",
+  "sureDakika": 30,
+  "ucretKurus": 60000,
+  "ucretTlMetni": "600,00 TL",
+  "durum": "Bekliyor",
+  "muayeneNotu": null,
+  "tedaviOnerisi": null
+}
+```
+
+#### MCP Yazma Kaydının REST Üzerinden Doğrulanması (`GET /api/randevular/2`)
+
+Aşağıda MCP `randevu_olustur` aracının ürettiği `"randevuId": 2` kaydının hemen ardından REST API detayı üzerinden okunan gerçek `HTTP 200 OK` cevabı yer almaktadır:
+
+```http
+GET /api/randevular/2 HTTP/1.1
+Authorization: Bearer <kisa-omurlu-belirtec>
+```
+
+```json
+{
+  "id": 2,
+  "hayvanId": 1,
+  "hayvanAdi": "Çakıl",
+  "hayvanTur": "Kedi",
+  "hayvanIrk": "Tekir",
+  "hizmetId": 1,
+  "hizmetAdi": "Genel Muayene",
+  "hekimId": 1,
+  "hekimAdSoyad": "Dr. Elif Demir",
+  "hekimUnvan": "Uzman Veteriner Hekim",
+  "tarih": "2026-12-21",
+  "baslangic": "2026-12-21T10:30:00.0000000+03:00",
+  "bitis": "2026-12-21T11:00:00.0000000+03:00",
+  "saatAraligi": "10:30–11:00",
+  "saatDilimi": "Europe/Istanbul",
+  "sureDakika": 30,
+  "ucretKurus": 60000,
+  "ucretTlMetni": "600,00 TL",
+  "durum": "Bekliyor",
+  "muayeneNotu": null,
+  "tedaviOnerisi": null
+}
+```
+
+### 3. Gerçek MCP Inspector Gösterimleri (`Streamable HTTP · /mcp`)
+
+#### MCP Araç Listesi (`tools/list` — 3 Araç)
+
+![MCP Inspector v2.13.0 Tools ekranında listelenen asi_takvimi, randevu_olustur ve uygun_saatler araçları](docs/gorseller/05-mcp-inspector-arac-listesi.png)
+
+- **Araç / Kapsam:** `tools/list` (`MaviIz.VeterinerKlinigi.Mcp`, `Streamable HTTP`, kimlik başlığı gizli).
+- **Kanıt:** Yetkili üye bearer belirteciyle bağlanan gerçek MCP Inspector istemcisinin üç aracın tamamını (`uygun_saatler`, `asi_takvimi`, `randevu_olustur`) keşfettiğini gösterir.
+
+#### 1. Araç: `uygun_saatler(hizmetId: 1, tarih: "2026-12-21")`
+
+![MCP Inspector'da uygun_saatler aracının 30 dakikalık Genel Muayene (600,00 TL) için Dr. Elif Demir'in boş saatlerini döndüren JSON çıktısı](docs/gorseller/06-mcp-inspector-uygun-saatler.png)
+
+- **Araç ve Girdi:** `uygun_saatler` — `hizmetId = 1` (**Genel Muayene**, `30 dk`), `tarih = "2026-12-21"`.
+- **Kanıt:** Çıktıda yalnızca yetkin **Dr. Elif Demir**'in açık 15 dakikalık başlangıç saatleri (`09:00–09:30` … `10:30–11:00` …) yer alır; başka hayvan sahiplerine veya hastalara ait kişisel veri sızdırılmaz.
+
+#### 2. Araç: `asi_takvimi(hayvanAdi: "Çakıl")`
+
+![MCP Inspector'da asi_takvimi aracının Çakıl için Kuduz Aşısı geçmişini ve 2026-12-20 yaklaşan dozunu döndüren JSON çıktısı](docs/gorseller/07-mcp-inspector-asi-takvimi.png)
+
+- **Araç ve Girdi:** `asi_takvimi` — `hayvanAdi = "Çakıl"`.
+- **Kanıt:** Kullanıcı kimliği parametre olarak gönderilmeden, doğrulanmış bearer oturumuna ait **Çakıl**'ın geçmiş aşısı ve `2026-12-20` sonraki doz tarihi (`yaklasanDozlar`) döner.
+
+#### 3. Araç: `randevu_olustur(hayvanId: 1, hizmetId: 1, hekimId: 1, baslangic: "2026-12-21T10:30:00+03:00")`
+
+![MCP Inspector'da randevu_olustur aracının Çakıl için randevuId: 2 ve Bekliyor durumunu döndüren canlı JSON çıktısı](docs/gorseller/08-mcp-inspector-randevu-olustur.png)
+
+- **Araç ve Girdi:** `randevu_olustur` — `hayvanId = 1` (**Çakıl**), `hizmetId = 1` (**Genel Muayene**, `30 dk`), `hekimId = 1` (**Dr. Elif Demir**), `baslangic = "2026-12-21T10:30:00+03:00"`.
+- **Kanıt:** Canlı araç çağrısından dönen **`"randevuId": 2`** ve **`"durum": "Bekliyor"`** kaydı; yukarıda gösterilen **`GET /api/randevular/2`** (`HTTP 200 OK`) ve MVC **`/Randevularim/Detay/2`** ([02-uye-randevu-detay.png](docs/gorseller/02-uye-randevu-detay.png)) ekranındaki kayıtla bire bir aynıdır.
+
 ## Kod Rehberi
 
 `git commit` komutu seçilen dosyaların doğrulanmış bir anlık görüntüsünü yerel `.git` deposundaki `main` dalına kalıcı bir SHA kimliğiyle yazar; bu aşamada değişiklik henüz yalnız geliştirme bilgisayarındadır. `git push` komutu ise bu yerel commit’i GitHub üzerindeki herkese açık `metehanxsahin/mavi-iz-veteriner-klinigi` deposunun `main` dalına aktarır; böylece ilk sürümden itibaren proje açıklaması uzakta yayımlanırken `.gitignore` kuralları derleme çıktılarını, yerel SQLite veritabanını ve gizli ayarları depo dışında tutar.
@@ -46,3 +197,4 @@ JSON standart gereği satır içi yorum kabul etmediğinden temel yapılandırma
 | MCP Randevu Oluşturma Aracı | [MaviIzMcpAraclari.cs](src/MaviIz.Web/Mcp/MaviIzMcpAraclari.cs), [McpOkumaAraclariTests.cs](tests/MaviIz.Tests/McpOkumaAraclariTests.cs), [McpRandevuOlusturmaTests.cs](tests/MaviIz.Tests/McpRandevuOlusturmaTests.cs) | `MaviIzMcpAraclari.RandevuOlusturAsync`, `IRandevuServisi.RandevuOlusturAsync`, `IslemDurumu` | İş kurallarını kopyalamayan ince bir yazma giriş noktası olarak `randevu_olustur(hayvanId, hizmetId, hekimId, baslangic)` aracının kullanıcı kimliğini doğrulanmış bearer taleplerinden alıp MVC ve REST ile ortak P09 servisine (`BEGIN IMMEDIATE` kilidi) devretmesi; başarıda REST (`/api/randevular/{id}`) ve MVC (`/Randevularim/Detay/{id}`) ile bire bir eşleşen `randevuId` ve `Bekliyor` durumunun, çakışmada `IsError = true` araç hatasının döndürülmesi. | `dotnet test` (80/80), `https://localhost:7296/mcp` üzerinde `@modelcontextprotocol/inspector` CLI (`tools/list`, `uygun_saatler`, `asi_takvimi`, `randevu_olustur` -> aynı `randevuId` REST/MVC eşleşmesi -> çakışan ikinci çağrıda `isError: true` ve tek kayıt) |
 | Rol Ekranları, Form Doğrulamaları ve Mobil Arayüz | [AnaSayfaViewModel.cs](src/MaviIz.Web/Models/AnaSayfaViewModel.cs), [HomeController.cs](src/MaviIz.Web/Controllers/HomeController.cs), [Index.cshtml](src/MaviIz.Web/Views/Home/Index.cshtml), [Program.cs](src/MaviIz.Web/Program.cs), [EvcilHayvanFormViewModel.cs](src/MaviIz.Web/Models/Hayvanlarim/EvcilHayvanFormViewModel.cs), [_EvcilHayvanFormAlanlari.cshtml](src/MaviIz.Web/Views/Hayvanlarim/_EvcilHayvanFormAlanlari.cshtml), [HizmetFormViewModel.cs](src/MaviIz.Web/Models/Admin/HizmetFormViewModel.cs), [site.css](src/MaviIz.Web/wwwroot/css/site.css), [site.js](src/MaviIz.Web/wwwroot/js/site.js), [ArayuzVeDogrulamaTests.cs](tests/MaviIz.Tests/ArayuzVeDogrulamaTests.cs) | `HomeController.RolHizliIslemleriniOlustur`, `EvcilHayvanFormViewModel.Validate`, `HizmetFormViewModel.Validate`, `ModelBindingMessageProvider`, `site.js` `pozitifkilo`/`ucrettl` | Ziyaretçi, Admin, Veteriner ve Üye girişinden sonra ana ekranda role özgü en sık kullanılan işlemlerin sunulması; tüm formlarda hem `jQuery Validate` (Türkçe iletiler, `pozitifkilo`, `ucrettl`, `is-invalid`) hem `Program.cs` `ModelBindingMessageProvider` + `IValidatableObject` sunucu denetimleriyle `4,5 kg` / `350,50 TL` kabul edilip `-4,5 kg` / `0 dk` / `-50 TL` girdilerinin JS açık ve kapalıyken reddedilmesi; silme, boş liste ve `390×844` mobil görünüm düzeni. | `dotnet test` (`ArayuzVeDogrulamaTests` 4/4, toplam 84/84) ve gerçek Chrome üzerinde `1280×800` + `390×844` (`scrollWidth <= innerWidth`, JS açık/kapalı `-4,5` reddi, `4,5 kg` kaydı, mobilde randevu alma ve veteriner onayı) |
 | Uçtan Uca Yetki, Randevu ve MCP Testleri | [UctanUcaKlinikSenaryoTests.cs](tests/MaviIz.Tests/UctanUcaKlinikSenaryoTests.cs), [RandevuServisiTests.cs](tests/MaviIz.Tests/RandevuServisiTests.cs), [McpRandevuOlusturmaTests.cs](tests/MaviIz.Tests/McpRandevuOlusturmaTests.cs) | `UctanUcaKlinikSenaryoTests` (4 senaryo), `AyniDosyadaBagimsizServisAc`, `YalitilmisKlinikFabrikasi` | İki üye, iki veteriner, bir admin ve sabit saat (`SabitZamanSaglayici`) içeren yalıtılmış geçici SQLite dosyalarıyla uçtan uca doğrulama: MCP ile oluşturulan kaydın MVC'de `Bekliyor` görünmesi ve REST çakışmasında `409` alması; ilgisiz hekimin onaylayamaması; ikinci sahibin REST/MVC detayı için `404` alması ve MCP aşı izolasyonu; reddedilen saatin yeniden açılması, bitişe bitişik saatin alınması, fiyat değişikliğinin eski ciroyu (`60.000` kuruş) etkilememesi ve aynı SQLite dosyasına iki ayrı bağlantıyla eşzamanlı isteklerin tek satır bırakması. | Ardışık iki `dotnet test` çalıştırmasında **88/88** geçme (0 başarısız, 0 atlanan) ve veritabanı satır sayısı (`CountAsync`) doğrulamaları |
+| Uygulama Ekranları, API ve MCP Gösterimleri | [README.md](README.md), [docs/gorseller/](docs/gorseller/08-mcp-inspector-randevu-olustur.png) | `Uygulama Ekranları, REST API ve MCP Gösterimleri` (`randevuId: 2` eşleşmesi) | Kişisel veri içermeyen yapay örneklerle canlı çalıştırılan uygulamadan Admin Hizmetler, Üye Randevu Detayı, Veteriner Onay/Muayene ve Aşı Geçmişi ekranlarının alınması; gerçek `MCP Inspector v2.13.0` Web UI üzerinden araç listesi ile üç aracın çalıştırılıp `randevuId: 2` kaydının `GET /api/randevular/2` ve `/Randevularim/Detay/2` ile eşleştirilmesi; gerçek `POST /api/randevular` (`201 Created` + `Location`) isteği ve tüm göreli görsellerin GitHub üzerinde doğrulanması. | `docs/gorseller/01–08` PNG okunurluk denetimi, maskelenmiş REST `201 Created` + `Location` ve GitHub `raw.githubusercontent.com` HTTP `200` görsel kontrolleri |
